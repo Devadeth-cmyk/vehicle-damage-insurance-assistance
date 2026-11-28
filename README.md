@@ -60,7 +60,7 @@ The FastAPI backend is deployed on Render:
 
 The customer, service-center, and administrator portals are deployed separately on Vercel:
 
-- [Customer portal](https://vehicle-damage-insurance-assistance.vercel.app/customer/login)
+- [Customer portal](https://vehicle-damage-insurance-assistance.vercel.app/)
 - [Service-center portal](https://vehicle-damage-insurance-assistance-ashy.vercel.app/service-center/login)
 - [Administrator portal](https://vehicle-damage-insurance-assistance-eight.vercel.app/admin/login)
 
