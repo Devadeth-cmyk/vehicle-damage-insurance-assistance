@@ -1,0 +1,11 @@
+# pip install -U -r requirements.txt
+langchain-core
+langchain-chroma
+langchain-huggingface
+langchain-groq
+chromadb
+sentence-transformers
+python-dotenv
+fastapi
+uvicorn
+pymupdf

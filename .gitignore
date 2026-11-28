@@ -83,8 +83,15 @@ backend/debug_out/
 # Generated RAG data and local datasets
 # =========================
 /processed/
+backend/rag_pipeline/processed/
 datasets/
 data/
+
+# =========================
+# Local benchmark outputs and archived RAG implementation
+# =========================
+backend/results_*.json
+old_rag/
 
 # =========================
 # Python distribution

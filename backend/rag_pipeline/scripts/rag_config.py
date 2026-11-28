@@ -15,9 +15,9 @@ except ImportError:  # pragma: no cover
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 try:
-    from .project_paths import PROJECT_ROOT
+    from .project_paths import PROJECT_ROOT, PROCESSED_DIR
 except ImportError:  # Running a script directly from scripts/.
-    from project_paths import PROJECT_ROOT
+    from project_paths import PROJECT_ROOT, PROCESSED_DIR
 
 BASE_DIR = PROJECT_ROOT
 
@@ -42,8 +42,8 @@ def _float(name, default):
 
 
 # ---------------------------------------------------------------- paths
-CHUNKS_FILE = BASE_DIR / "processed" / "chunks" / "all_chunks.json"
-VECTOR_DB_DIR = BASE_DIR / "processed" / "vector_db"
+CHUNKS_FILE = PROCESSED_DIR / "chunks" / "all_chunks.json"
+VECTOR_DB_DIR = PROCESSED_DIR / "vector_db"
 COLLECTION_NAME = "insurance_policies"
 
 # ---------------------------------------------------------------- retrieval

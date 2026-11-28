@@ -7,12 +7,12 @@ from pathlib import Path
 # ============================================================
 
 try:
-    from .project_paths import PROJECT_ROOT as BASE_DIR
+    from .project_paths import PROCESSED_DIR
 except ImportError:  # Running directly as `python scripts/chunk_text.py`.
-    from project_paths import PROJECT_ROOT as BASE_DIR
+    from project_paths import PROCESSED_DIR
 
-INPUT_DIR = BASE_DIR / "processed" / "cleaned"
-OUTPUT_DIR = BASE_DIR / "processed" / "chunks"
+INPUT_DIR = PROCESSED_DIR / "cleaned"
+OUTPUT_DIR = PROCESSED_DIR / "chunks"
 
 CHUNK_SIZE = 160
 CHUNK_OVERLAP = 40
