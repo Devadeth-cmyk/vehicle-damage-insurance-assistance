@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { api, type User } from './api';
-import { ArrowRight, Building2, CarFront, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, CarFront, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
 
 type Portal = 'customer' | 'service_center' | 'admin';
 
 interface AuthModalProps {
   portal: Portal;
+  initialMode?: 'login' | 'register';
   onLoginSuccess: (user: User, token: string) => void;
+  onBack?: () => void;
 }
 
 const portalCopy = {
@@ -27,8 +29,8 @@ const portalCopy = {
   },
 } as const;
 
-export const AuthModal: React.FC<AuthModalProps> = ({ portal, onLoginSuccess }) => {
-  const [isRegister, setIsRegister] = useState(false);
+export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'login', onLoginSuccess, onBack }) => {
+  const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -41,9 +43,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, onLoginSuccess }) 
   const registrationDisabled = portal === 'admin';
 
   useEffect(() => {
-    setIsRegister(false);
+    setIsRegister(initialMode === 'register');
     setError('');
-  }, [portal]);
+  }, [portal, initialMode]);
 
   useEffect(() => {
     if (portal !== 'service_center' || !isRegister) return;
@@ -112,6 +114,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, onLoginSuccess }) 
   return (
     <main className="auth-shell">
       <section className={`auth-card ${portal}`}>
+        {onBack && <button className="auth-back-home" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>}
         <div className="auth-card-heading">
           <span className={`auth-large-icon ${portal}`}><PortalIcon size={27} /></span>
           <span className="auth-eyebrow">{copy.eyebrow}</span>

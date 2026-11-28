@@ -17,8 +17,10 @@ import { api, type User, type Vehicle, type Claim } from './api';
 import { ServiceCenterPortal } from './ServiceCenterPortal';
 import { AdminPortal } from './AdminPortal';
 import { ThemeToggle } from './ThemeToggle';
+import { CustomerHome } from './CustomerHome';
 
 type PortalMode = 'customer' | 'service_center' | 'admin';
+type AuthMode = 'login' | 'register';
 
 // The customer, service-center, and platform-admin apps use separate ports.
 // A build can override this with VITE_PORTAL_MODE for separate deployments.
@@ -39,12 +41,21 @@ const roleToPortal = (role?: string): PortalMode => {
   return role?.toLowerCase() === 'service_center' ? 'service_center' : 'customer';
 };
 
+const initialAuthMode = (): AuthMode | null => {
+  if (appPortal !== 'customer') return 'login';
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path.endsWith('/register')) return 'register';
+  if (path.endsWith('/login')) return 'login';
+  return null;
+};
+
 export const App: React.FC = () => {
   const themeKey = `autoinsight-theme-${appPortal}`;
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     localStorage.getItem(themeKey) === 'dark' ? 'dark' : 'light'
   );
   const [user, setUser] = useState<User | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(initialAuthMode);
   const [loading, setLoading] = useState(true);
   const [currentRoute, setCurrentRoute] = useState<string>('/dashboard');
   const portalMode = appPortal;
@@ -113,8 +124,24 @@ export const App: React.FC = () => {
       const pathname = window.location.pathname;
       if (loading) return;
       if (!user) {
+        if (appPortal === 'customer') {
+          const path = pathname.replace(/\/$/, '') || '/';
+          if (path === '/' || path === '/customer') {
+            setAuthMode(null);
+            return;
+          }
+          if (path === `${portalBasePath}/login`) {
+            setAuthMode('login');
+            return;
+          }
+          if (path === `${portalBasePath}/register`) {
+            setAuthMode('register');
+            return;
+          }
+        }
         const loginPath = `${portalBasePath}/login`;
         if (pathname !== loginPath) window.history.replaceState({}, '', loginPath);
+        setAuthMode('login');
         return;
       }
 
@@ -162,6 +189,7 @@ export const App: React.FC = () => {
       return;
     }
     setUser(userData);
+    setAuthMode(null);
     if (appPortal === 'customer') fetchUserData();
     window.history.pushState({}, '', `${portalBasePath}/dashboard`);
     setCurrentRoute('/dashboard');
@@ -170,7 +198,18 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     localStorage.removeItem('token');
     setUser(null);
+    setAuthMode('login');
     window.history.pushState({}, '', `${portalBasePath}/login`);
+  };
+
+  const openAuth = (mode: AuthMode) => {
+    setAuthMode(mode);
+    window.history.pushState({}, '', `${portalBasePath}/${mode}`);
+  };
+
+  const closeCustomerAuth = () => {
+    setAuthMode(null);
+    window.history.pushState({}, '', '/');
   };
 
   if (loading) {
@@ -185,7 +224,10 @@ export const App: React.FC = () => {
   }
 
   if (!user) {
-    return <><ThemeToggle theme={theme} onToggle={toggleTheme} floating /><AuthModal portal={appPortal} onLoginSuccess={handleLoginSuccess} /></>;
+    if (appPortal === 'customer' && authMode === null) {
+      return <CustomerHome onOpenAuth={openAuth} theme={theme} onToggleTheme={toggleTheme} />;
+    }
+    return <><ThemeToggle theme={theme} onToggle={toggleTheme} floating /><AuthModal portal={appPortal} initialMode={authMode ?? 'login'} onLoginSuccess={handleLoginSuccess} onBack={appPortal === 'customer' ? closeCustomerAuth : undefined} /></>;
   }
 
   if (portalMode === 'admin') {

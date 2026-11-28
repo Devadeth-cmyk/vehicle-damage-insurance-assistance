@@ -8,6 +8,7 @@ The project is intended for local development, demonstration, and evaluation. AI
 
 - [Features](#features)
 - [Architecture](#architecture)
+- [Live deployment](#live-deployment)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
@@ -49,6 +50,19 @@ flowchart LR
   RAG --> Index
   RAG --> Groq[Optional Groq API]
 ```
+
+## Live deployment
+
+The FastAPI backend is deployed on Render:
+
+- API health: <https://vehicle-damage-insurance-assistance.onrender.com/health>
+- API documentation: <https://vehicle-damage-insurance-assistance.onrender.com/docs>
+
+The customer, service-center, and administrator portals are deployed separately on Vercel:
+
+- [Customer portal](https://vehicle-damage-insurance-assistance.vercel.app/customer/login)
+- [Service-center portal](https://vehicle-damage-insurance-assistance-ashy.vercel.app/service-center/login)
+- [Administrator portal](https://vehicle-damage-insurance-assistance-eight.vercel.app/admin/login)
 
 If Groq is unavailable or no API key is configured, the assistant can return retrieved policy excerpts without a generated summary. A local policy corpus and vector index are required for policy retrieval.
 
