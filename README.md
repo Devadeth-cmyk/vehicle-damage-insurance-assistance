@@ -267,7 +267,26 @@ python -m rag_pipeline.scripts.evaluate_retrieval
 python -m rag_pipeline.scripts.evaluate_retrieval --per-company
 ```
 
-The retrieval benchmark uses ten hand-written questions and checks expected keyword hits in retrieved passages. A recorded run reached 10/10 pooled keyword hits across 1,043 chunks and 11 insurers. This is not a measure of answer correctness, coverage decisions, or hallucination rate. See [MODEL_EVALUATION.md](MODEL_EVALUATION.md) and [evaluation/](evaluation/) for model evaluation evidence and its limitations. The original labeled datasets are not included, so the recorded vision metrics cannot be reproduced from this repository alone.
+The retrieval benchmark uses ten hand-written questions and checks expected keyword hits in retrieved passages. A recorded run reached 10/10 pooled keyword hits across 1,043 chunks and 11 insurers.
+
+### Traditional RAG vs. LangChain RAG
+
+A recorded comparison on the same ten-question retrieval set found:
+
+| Metric | Traditional RAG | LangChain RAG |
+| --- | ---: | ---: |
+| Retrieval keyword hits | 10/10 | 10/10 |
+| Mean reciprocal rank (MRR) | 0.733 | 0.733 |
+| Identical top-five results and order | — | 10/10 questions |
+| Retrieval-only median latency | 46.2 ms | 15.9 ms |
+| Retrieval-only p95 latency | 59.6 ms | 17.5 ms |
+| Full-answer median latency | 15.33 s | 15.26 s |
+| Answers with citations | 9/10 | 9/10 |
+| Follow-up questions on-topic | 5/5 | 5/5 |
+
+In the retrieval-only run, LangChain reduced median search latency by about 66% (approximately 2.9× faster) without changing the retrieved top-five ranking. Full-answer latency was nearly unchanged because both implementations used the same language model and generation dominates request time. These are recorded, small-sample timings rather than a statistically controlled load test. Keyword hits and citation presence do not establish answer correctness, policy coverage, or hallucination rate.
+
+See [MODEL_EVALUATION.md](MODEL_EVALUATION.md) and [evaluation/](evaluation/) for model evaluation evidence and its limitations. The original labeled datasets are not included, so the recorded vision metrics cannot be reproduced from this repository alone.
 
 ## Project layout
 
