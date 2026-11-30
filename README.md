@@ -48,7 +48,7 @@ flowchart LR
   PDFs[Authorized policy PDFs] --> Ingest[Extract, clean, chunk, embed]
   Ingest --> Index[(ChromaDB)]
   RAG --> Index
-  RAG --> Groq[Optional Groq API]
+
 ```
 
 ## Live deployment
