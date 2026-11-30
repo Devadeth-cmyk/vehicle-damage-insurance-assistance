@@ -12,7 +12,7 @@ import { InsuranceAssistantPage } from './InsuranceAssistantPage';
 import { AssessmentResultsView } from './AssessmentResultsView';
 import { ClaimPackageView } from './ClaimPackageView';
 import { UserProfileView } from './SecondaryUserViews';
-import { api, type User, type Vehicle, type Claim } from './api';
+import { api, clearAuthToken, getAuthToken, type User, type Vehicle, type Claim } from './api';
 
 import { ServiceCenterPortal } from './ServiceCenterPortal';
 import { AdminPortal } from './AdminPortal';
@@ -82,19 +82,19 @@ export const App: React.FC = () => {
   }, []);
 
   const checkAuth = async () => {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     if (token) {
       try {
         const res = await api.get('/users/me');
         const actualPortal = roleToPortal(res.data.role);
         if (actualPortal !== appPortal) {
-          localStorage.removeItem('token');
+          clearAuthToken();
         } else {
           setUser(res.data);
           if (appPortal === 'customer') fetchUserData();
         }
       } catch (err) {
-        localStorage.removeItem('token');
+        clearAuthToken();
       }
     }
     setLoading(false);
@@ -167,7 +167,7 @@ export const App: React.FC = () => {
 
       const actualPortal = roleToPortal(user.role);
       if (actualPortal !== appPortal) {
-        localStorage.removeItem('token');
+        clearAuthToken();
         setUser(null);
         window.history.replaceState({}, '', `${portalBasePath}/login`);
         return;
@@ -205,7 +205,7 @@ export const App: React.FC = () => {
 
   const handleLoginSuccess = (userData: User) => {
     if (roleToPortal(userData.role) !== appPortal) {
-      localStorage.removeItem('token');
+      clearAuthToken();
       return;
     }
     setUser(userData);
@@ -216,7 +216,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    clearAuthToken();
     setUser(null);
     setAuthMode('login');
     window.history.pushState({}, '', `${portalBasePath}/login`);

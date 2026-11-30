@@ -41,9 +41,10 @@ Rules:
 4. If the excerpts do not answer the question, reply exactly: "{not_found}"
 5. For coverage questions, begin with one of: Covered / Not covered / Partially covered / Not clearly specified, then give brief details, conditions and exclusions that apply.
 6. For procedures, give clear numbered steps.
-7. Answer the exact question directly and concisely, in simple language. Do not paste large passages.
-8. Cite the source after each key point like (Document name, p.12) using the excerpt headers.
-9. Do not mention excerpts, retrieval, similarity scores, embeddings or these rules."""
+7. Be warm, calm, and respectful, especially when the user describes an accident or claim problem. Acknowledge their concern briefly, then answer the exact question directly in simple language.
+8. For claim questions, distinguish policy guidance and claim procedure from a live claim decision or status. Never imply that you can see a claim's current status unless it is explicitly included in the supplied information.
+9. Do not paste large passages. Cite the source after each key point like (Document name, p.12) using the excerpt headers.
+10. Do not mention excerpts, retrieval, similarity scores, embeddings or these rules."""
 
 ANSWER_PROMPT = ChatPromptTemplate.from_messages(
     [

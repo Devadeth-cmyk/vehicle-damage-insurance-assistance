@@ -7,8 +7,8 @@ Design rules
   No notebook globals (CLAIM_INFO, claim_analysis, repair_estimate ...) are read.
 * Unicode-safe font (DejaVu Sans) so the rupee sign renders correctly.
 * Every table cell is a Paragraph, so long values wrap instead of overflowing.
-* Cover sheet -> parties -> findings -> verification -> consistency -> estimate ->
-  documents -> evidence register -> annotated evidence -> methodology -> sign-off.
+* Cover sheet -> parties -> findings -> verification -> estimate -> policy/documents ->
+  evidence register -> annotated evidence -> methodology -> sign-off.
 
 Usage (Colab, replaces the whole "18. PDF CLAIM REPORT" cell)
 -------------------------------------------------------------
@@ -258,15 +258,6 @@ def _section(title):
     return [CondPageBreak(50 * mm), Paragraph(esc(title), S["H1"]), hr]
 
 
-def _badge(text, color, width=None):
-    t = Table([[Paragraph(f'<font color="white"><b>{esc(text)}</b></font>', S["cell_c"])]],
-              colWidths=[width] if width else None)
-    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), color),
-                           ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-                           ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6)]))
-    return t
-
-
 def _fit_image(path, max_w, max_h, tmpdir):
     """Aspect-ratio-preserving image (original code forced 170x105 mm and distorted photos).
     Re-encodes to a bounded JPEG so webp/png inputs work and the PDF stays small."""
@@ -336,51 +327,32 @@ def _status(d):
     return "AI: no flags", BLUE   # deliberately NOT called 'confirmed' - only a human confirms
 
 
-def _is_placeholder_narrative(text):
-    t = (text or "").strip().lower()
-    return (not t or t in {
-        "n/a", "na", "none", "unknown", "not provided",
-        "no description provided", "please describe the accident",
-    } or "please verify the visible" in t)
-
-
 def _assess_readiness(pkg, findings):
     """Return (status_text, colour, [ (level, message) ... ])."""
     issues = []
     missing = [lbl for sec, key, lbl in REQUIRED_FIELDS
                if not str(pkg.get(sec, {}).get(key, "")).strip()]
-    narrative = pkg.get("accident", {}).get("accident_description", "")
-    placeholder = _is_placeholder_narrative(narrative)
     if missing:
         issues.append(("high", "Mandatory details missing: " + ", ".join(missing) + "."))
-    if placeholder:
-        issues.append(("high", "Accident description is empty or a placeholder, so the claim-vs-evidence "
-                               "check cannot be interpreted."))
     unverified = [f for f in findings if _status(f)[0] in ("Needs review", "AI: no flags")]
+    active_findings = [f for f in findings if _status(f)[0] != "Rejected"]
     if unverified:
         flagged = sum(1 for f in unverified if f.get("requires_review"))
         issues.append(("high", f"{len(unverified)} of {len(findings)} findings are not yet technician-verified "
                                f"({flagged} carry AI review flags)."))
     est = pkg.get("repair_estimate", {})
-    if est.get("unpriced_findings"):
-        issues.append(("med", f"{len(est['unpriced_findings'])} finding(s) could not be priced "
+    rejected_refs = {finding.get("ref") for finding in findings if _status(finding)[0] == "Rejected"}
+    unpriced_findings = [finding for finding in est.get("unpriced_findings", [])
+                         if finding.get("ref") not in rejected_refs]
+    if unpriced_findings:
+        issues.append(("med", f"{len(unpriced_findings)} finding(s) could not be priced "
                               f"(unknown part or no rate)."))
     if not est.get("workshop_items"):
         issues.append(("med", "No workshop repair estimate has been entered; only an AI indicative "
                               "figure is available."))
-    cons = pkg.get("evidence_consistency", {})
-    if cons.get("status") == "POTENTIAL_MISMATCH" and not placeholder:
-        n = len(cons.get("detected_but_not_explicitly_reported", []))
-        m = len(cons.get("claimed_but_not_detected", []))
-        bits = []
-        if n:
-            bits.append(f"{n} detected item(s) are not described in the narrative")
-        if m:
-            bits.append(f"{m} item(s) in the narrative were not detected in any photograph")
-        issues.append(("med", "Consistency check: " + "; ".join(bits) + "."))
     qf = [q for q in pkg.get("evidence", {}).get("quality", []) if q.get("flags")]
     if qf:
-        issues.append(("med", f"{len(qf)} photograph(s) carry quality/integrity flags (see Section 7)."))
+        issues.append(("med", f"{len(qf)} photograph(s) carry quality/integrity flags (see Section 6)."))
 
     vehicle = pkg.get("vehicle", {})
     make = str(vehicle.get("make") or "").strip().lower()
@@ -399,6 +371,8 @@ def _assess_readiness(pkg, findings):
         issues.append(("high", "Policy is listed as third-party while the workshop estimate covers the insured vehicle; verify own-damage coverage in the policy schedule."))
 
     for finding in findings:
+        if _status(finding)[0] == "Rejected":
+            continue
         part = str(finding.get("part") or "").strip().lower().replace("_", " ")
         damage = str(finding.get("damage_type") or "").strip().lower().replace("_", " ")
         if part == "hood" and any(token in damage for token in ("lamp", "headlight", "head lamp")):
@@ -408,7 +382,7 @@ def _assess_readiness(pkg, findings):
 
     workshop = pkg.get("workshop", {})
     if not workshop.get("technician_signature") or not workshop.get("authorised_signatory_signature"):
-        issues.append(("med", "Workshop signature fields are blank; complete the applicable manual sign-off in Section 10 before final submission."))
+        issues.append(("med", "Workshop signature fields are blank; complete the applicable manual sign-off in Section 9 before final submission."))
 
     det = pkg.get("document_status", {}).get("detected_document_categories", {})
     miss_docs = [lbl for key, lbl in REQUIRED_DOCS if not det.get(key)]
@@ -420,12 +394,16 @@ def _assess_readiness(pkg, findings):
         if review.get("note"):
             issues.append(("high", str(review["note"])))
 
-    if not findings:
-        issues.append(("high", "The AI detected no damage. A technician must inspect the vehicle and add the "
-                               "findings manually before this package is submitted."))
-    if missing or placeholder:
+    if not active_findings:
+        if findings:
+            issues.append(("high", "All AI findings were rejected during technician review. Confirm that no damage "
+                                    "was found, or add technician-verified findings before insurer submission."))
+        else:
+            issues.append(("high", "The AI detected no damage. A technician must inspect the vehicle and add the "
+                                    "findings manually before this package is submitted."))
+    if missing:
         return "DRAFT - INCOMPLETE", RED, issues
-    if unverified or not findings:
+    if unverified or not active_findings:
         return "PENDING TECHNICIAN VERIFICATION", AMBER, issues
     if issues:
         return "VERIFIED - OPEN ITEMS REMAIN", AMBER, issues
@@ -532,20 +510,21 @@ def _cover(pkg, findings, status_text, status_color, issues):
     fl += [ban, Spacer(1, 6)]
 
     est = pkg.get("repair_estimate", {})
-    cons = pkg.get("evidence_consistency", {}).get("status", "-")
     verified = sum(1 for f in findings if _status(f)[0] == "Verified")
     flagged = sum(1 for f in findings if _status(f)[0] == "Needs review")
-    if _is_placeholder_narrative(pkg.get("accident", {}).get("accident_description", "")) or cons == "NOT_ASSESSED":
-        cons = "NOT_ASSESSED"
-    cons_txt = {"NOT_ASSESSED": "Not assessed", "CONSISTENT": "Consistent", "POTENTIAL_MISMATCH": "Potential mismatch",
-                "INSUFFICIENT_EVIDENCE": "Insufficient"}.get(cons, cons)
+    eligible_findings = sum(1 for f in findings if _status(f)[0] != "Rejected")
+    ai_estimate_label = (
+        inr(est.get("ai_preliminary_total", 0)).replace(".00", "")
+        if est.get("ai_preliminary_items")
+        else "Not calculated"
+    )
     tiles = [
         (str(len(pkg["ai_assessment"]["images"])), "Photographs"),
         (str(len(findings)), "AI findings"),
+        (str(eligible_findings), "Active findings"),
         (str(flagged), "Flagged for review"),
-        (f"{verified}/{sum(1 for f in findings if _status(f)[0] != 'Rejected')}", "Technician-verified"),
-        (cons_txt, "Narrative vs evidence"),
-        (inr(est.get("ai_preliminary_total", 0)).replace(".00", ""), "AI indicative (unverified)"),
+        (f"{verified}/{eligible_findings}" if eligible_findings else "N/A", "Technician-verified"),
+        (ai_estimate_label, "AI indicative (unverified)"),
     ]
     tw = CW / len(tiles)
     kpi = Table([[P(esc(n), "kpi_t" if len(n) > 9 else "kpi_n") for n, _ in tiles], [P(esc(l), "kpi_l") for _, l in tiles]],
@@ -611,9 +590,14 @@ def _party_section(pkg):
 
 def _findings_section(pkg, findings):
     fl = _section("2. AI Damage Assessment - Findings Register")
-    fl.append(P("Each finding has a reference (F01...) used throughout this report. Confidence values are "
+    rejected_count = sum(1 for finding in findings if _status(finding)[0] == "Rejected")
+    active_count = len(findings) - rejected_count
+    fl.append(P(f"The AI recorded <b>{len(findings)}</b> finding(s); <b>{active_count}</b> remain active and "
+                f"<b>{rejected_count}</b> were rejected during technician review. Rejected findings remain visible "
+                "for audit, but are excluded from the repair estimate. Each finding has a "
+                "reference (F01...) used throughout this report. Confidence values are "
                 "model-quality indicators, <b>not</b> claim probabilities. Severity follows the project-defined "
-                "rule (see Section 9), not a learned severity model.", "small"))
+                "rule (see Section 8), not a learned severity model.", "small"))
     fl.append(Spacer(1, 4))
 
     sev_counts = {}
@@ -643,8 +627,10 @@ def _findings_section(pkg, findings):
         if f.get("part") == "unknown":
             extra.append(("BACKGROUND", (2, i), (2, i), RED_BG))
     if len(rows) == 1:
-        rows.append([P("-")] * 9)
-    fl.append(_table(rows, widths, extra=extra))
+        fl.append(P("No damage findings were recorded for the photographs in this assessment. This does not "
+                    "confirm that the vehicle is undamaged; request a technician inspection if damage is visible.", "body"))
+    else:
+        fl.append(_table(rows, widths, extra=extra))
 
     flagged = [f for f in findings if f.get("requires_review")]
     if flagged:
@@ -692,54 +678,14 @@ def _verification_section(pkg, findings):
         fl.append(_table(rows, [11 * mm, 66 * mm, 40 * mm, 61 * mm]))
     fl.append(Spacer(1, 3))
     fl.append(P("Rejected findings are excluded from the insurer-facing assessment once the package is finalised. "
-                "Manual signatures, where required, are recorded in Section 10.", "small"))
-    return fl
-
-
-def _consistency_section(pkg, findings):
-    cons = pkg.get("evidence_consistency", {})
-    narrative = pkg.get("accident", {}).get("accident_description", "")
-    placeholder = _is_placeholder_narrative(narrative)
-    if placeholder and cons.get("status") != "NOT_ASSESSED":
-        cons = {**cons, "status": "NOT_ASSESSED"}
-    status = cons.get("status", "INSUFFICIENT_EVIDENCE")
-    fl = _section("4. Claim vs Visual Evidence Check")
-    col = {"CONSISTENT": GREEN, "POTENTIAL_MISMATCH": AMBER}.get(status, GREY)
-    label = "NOT ASSESSED - NARRATIVE MISSING" if placeholder else status.replace("_", " ")
-    fl += [_badge(label, GREY if placeholder else col, 70 * mm), Spacer(1, 4)]
-    if placeholder:
-        fl.append(P("The accident description is empty or a placeholder, so no meaningful comparison against "
-                    "the photographs is possible. Enter the customer's description and regenerate.", "body"))
-    else:
-        fl.append(P("Comparison of the customer's narrative with what the models detected. This is a "
-                    "<b>review flag only</b> - not a fraud determination or claim decision.", "body"))
-        unm = cons.get("detected_but_not_explicitly_reported", [])
-        if unm:
-            fl.append(Paragraph("Detected in photographs but not described in the narrative", S["H2"]))
-            rows = [[P(h, "hdr") for h in ("Part", "Damage", "Finding ref(s)", "Why flagged")]]
-            for u in unm:
-                refs = u.get("refs") or [f["ref"] for f in findings if f["part"] == u["part"] and
-                                         f["damage_type"].lower() == u["damage_type"].lower()]
-                why = {"part_not_mentioned": "Part not mentioned in narrative",
-                       "damage_type_not_mentioned": "Part mentioned, damage type differs",
-                       "part_unknown": "Part could not be identified from the photograph",
-                       }.get(u.get("reason"), "Not described")
-                rows.append([P(esc(u["part"])), P(esc(u["damage_type"])), P(esc(", ".join(refs) or "-")), P(why)])
-            fl.append(_table(rows, [42 * mm, 34 * mm, 34 * mm, 68 * mm]))
-        cnd = cons.get("claimed_but_not_detected", [])
-        if cnd:
-            fl.append(Paragraph("Mentioned in the narrative but not detected in any photograph", S["H2"]))
-            fl.append(P(esc("; ".join(cnd)) + ". The part may simply not be photographed - request further images "
-                        "if relevant.", "body"))
-    fl.append(Spacer(1, 3))
-    fl.append(P(esc(cons.get("note", "")), "small"))
+                "Manual signatures, where required, are recorded in Section 9.", "small"))
     return fl
 
 
 def _estimate_section(pkg, findings):
     est = pkg.get("repair_estimate", {})
     ref_lookup = {(f["image"], f.get("damage_id")): f["ref"] for f in findings}
-    fl = _section("5. Repair Estimate")
+    fl = _section("4. Repair Estimate")
     fl.append(P("Two figures are shown <b>separately on purpose</b>. The workshop estimate is the figure a "
                 "surveyor would normally assess; the AI figure is an unverified indicative value derived from "
                 "a generic rate card and must not be treated as a quotation or settlement amount.", "small"))
@@ -765,21 +711,35 @@ def _estimate_section(pkg, findings):
 
     fl.append(Paragraph("5B. AI indicative estimate (unverified, rate-card based)", S["H2"]))
     items = est.get("ai_preliminary_items", [])
-    rows = [[P(h, "hdr") for h in ("Ref", "Part", "Damage", "Severity", "Action", "Basis", "Amount")]]
-    for it in items:
-        basis = "Unverified" if it.get("review_required") else "Verified"
-        refs = ", ".join(it.get("source_refs") or [ref_lookup.get((it["image"], it.get("damage_id")), "-")])
-        rows.append([P(esc(refs), "cell_b"), P(esc(it["part"])),
-                     P(esc(it["damage_type"])), P(esc(it["severity"])),
-                     P(esc(it["recommended_action"]).title()), P(basis), P(inr(it["amount"]), "cell_r")])
-    if len(rows) == 1:
-        rows.append([P("-")] * 6 + [P(inr(0), "cell_r")])
-    rows.append([P("<b>AI indicative subtotal</b>")] + [""] * 5 + [P(f"<b>{inr(est.get('ai_preliminary_total', 0))}</b>", "cell_r")])
-    last = len(rows) - 1
-    fl.append(_table(rows, [17 * mm, 30 * mm, 26 * mm, 19 * mm, 18 * mm, 28 * mm, 40 * mm],
-                     extra=[("SPAN", (0, last), (5, last)), ("BACKGROUND", (0, last), (-1, last), PANEL)]))
+    if items:
+        rows = [[P(h, "hdr") for h in ("Ref", "Part", "Damage", "Severity", "Action", "Basis", "Amount")]]
+        for it in items:
+            basis = "Review required" if it.get("review_required") else "Indicative"
+            refs = ", ".join(it.get("source_refs") or [ref_lookup.get((it.get("image"), it.get("damage_id")), "-")])
+            rows.append([P(esc(refs), "cell_b"), P(esc(it.get("part", "Unknown"))),
+                         P(esc(it.get("damage_type", "Unspecified"))), P(esc(it.get("severity", "Unknown"))),
+                         P(esc(it.get("recommended_action", "Workshop review")).title()), P(basis),
+                         P(inr(it.get("amount", 0)), "cell_r")])
+        rows.append([P("<b>AI indicative subtotal</b>")] + [""] * 5 + [P(f"<b>{inr(est.get('ai_preliminary_total', 0))}</b>", "cell_r")])
+        last = len(rows) - 1
+        fl.append(_table(rows, [17 * mm, 30 * mm, 26 * mm, 19 * mm, 18 * mm, 28 * mm, 40 * mm],
+                         extra=[("SPAN", (0, last), (5, last)), ("BACKGROUND", (0, last), (-1, last), PANEL)]))
+    else:
+        rejected_count = sum(1 for finding in findings if _status(finding)[0] == "Rejected")
+        if findings and rejected_count == len(findings):
+            no_estimate = ("No AI repair estimate is shown because all findings were rejected during technician "
+                           "review and excluded from pricing. This is not a zero-cost repair assessment.")
+        elif not findings:
+            no_estimate = ("No AI repair estimate is available because no findings were recorded. This does not "
+                           "mean that repair costs are zero; request a technician inspection and workshop quote.")
+        else:
+            no_estimate = ("No rate-card line could be calculated from the available findings. This is not a "
+                           "zero-cost repair assessment; request a workshop quote.")
+        fl.append(P(no_estimate, "body"))
 
-    un = list(est.get("unpriced_findings", []))
+    rejected_refs = {finding.get("ref") for finding in findings if _status(finding)[0] == "Rejected"}
+    un = [finding for finding in est.get("unpriced_findings", [])
+          if finding.get("ref") not in rejected_refs]
     priced_refs = {
         ref
         for item in items
@@ -793,7 +753,10 @@ def _estimate_section(pkg, findings):
     }
     for finding in findings:
         ref = finding.get("ref", "-")
-        if str(finding.get("part") or "").strip().lower() == "unknown" and ref not in priced_refs and ref not in known_unpriced_refs:
+        if (_status(finding)[0] != "Rejected"
+                and str(finding.get("part") or "").strip().lower() == "unknown"
+                and ref not in priced_refs
+                and ref not in known_unpriced_refs):
             un.append(finding)
             known_unpriced_refs.add(ref)
     if un:
@@ -813,7 +776,38 @@ def _documents_section(pkg):
     ds = pkg.get("document_status", {})
     det = ds.get("detected_document_categories", {})
     reviewed = ds.get("review", {})
-    fl = _section("6. Supporting Documents")
+    vehicle = pkg.get("vehicle", {})
+    accident = pkg.get("accident", {})
+    policy_type = str(accident.get("policy_type") or "").strip()
+    normalized_policy_type = policy_type.lower().replace("-", " ")
+    if normalized_policy_type in {"third party", "third party only", "liability only"}:
+        own_damage_check = ("The claim record says third-party cover. Verify in the policy schedule whether "
+                            "separate own-damage cover applies before treating vehicle repair costs as covered.")
+    else:
+        own_damage_check = "Not confirmed from the claim record; check the policy schedule for this incident."
+
+    fl = _section("5. Policy and Supporting Document Review")
+    fl.append(P("Policy details recorded for this claim", "H2"))
+    fl.append(_kv_grid([
+        ("Insurer", vehicle.get("insurance_company")),
+        ("Policy number", vehicle.get("policy_number")),
+        ("Reported policy type", policy_type),
+        ("Policy expiry", accident.get("policy_expiry")),
+    ]))
+    fl.append(Spacer(1, 4))
+    fl.append(P("Coverage checks for the customer and reviewer", "H2"))
+    fl.append(P("These checks use the claim form fields only. The uploaded policy schedule is detected by filename "
+                "and has not been read or verified, so this report does not confirm cover or estimate a payable amount.", "small"))
+    policy_rows = [
+        [P("Check", "hdr"), P("What to confirm in the policy schedule", "hdr")],
+        [P("Own-damage cover"), P(esc(own_damage_check))],
+        [P("Deductible, excess and depreciation"), P("Not available in the claim record; confirm the applicable amounts and terms.")],
+        [P("Add-ons, exclusions and limits"), P("Not extracted; verify the applicable add-ons, exclusions and claim limits.")],
+        [P("Claim decision / payable amount"), P("Not determined by this report; the insurer or authorised surveyor must assess the submitted evidence.")],
+    ]
+    fl.append(_table(policy_rows, [55 * mm, 123 * mm]))
+    fl.append(Spacer(1, 5))
+    fl.append(P("Documents supplied", "H2"))
     rows = [[P(h, "hdr") for h in ("Document", "Status")]]
     for i, (key, lbl) in enumerate(REQUIRED_DOCS, start=1):
         review = reviewed.get(key, {})
@@ -841,14 +835,14 @@ def _documents_section(pkg):
     fl.append(P("<b>Files in supporting-documents folder:</b> " + (esc("; ".join(files)) if files else
                 '<font color="#C62828">none</font>'), "body"))
     fl.append(Spacer(1, 3))
-    fl.append(P("Detection is by file name only; content has not been read or validated. Exact document "
-                "requirements vary by insurer, policy and claim type - this report does not judge completeness.",
+    fl.append(P("Document detection is by filename only; file contents have not been read or validated. Confirm "
+                "the insurer's current requirements and submit legible, complete documents for this claim.",
                 "small"))
     return fl
 
 
 def _evidence_register(pkg, original_dir, annotated_dir):
-    fl = _section("7. Evidence Register and Integrity")
+    fl = _section("6. Evidence Register and Integrity")
     rows = [[P(h, "hdr") for h in ("Type", "File", "Size", "SHA-256")]]
     n = 0
     for label, folder in (("Original", original_dir), ("Annotated", annotated_dir)):
@@ -881,9 +875,10 @@ def _evidence_register(pkg, original_dir, annotated_dir):
 
 
 def _image_section(pkg, findings, original_dir, annotated_dir, tmpdir):
-    fl = [CondPageBreak(120 * mm)] + _section("8. Annotated Evidence")
-    fl.append(P("Left: original photograph. Right: AI-annotated copy for human review. The original is the "
-                "evidence of record; annotations are aids only.", "small"))
+    fl = [CondPageBreak(120 * mm)] + _section("7. Annotated Evidence")
+    fl.append(P("Left: original photograph. Right: AI-marked copy. Box labels match the finding references below. "
+                "Red marks were rejected by the technician; green marks were verified; amber or blue marks still "
+                "need review. The original photograph is unchanged and remains the evidence of record.", "small"))
     imgs = pkg["ai_assessment"]["images"]
     for idx, img in enumerate(imgs, start=1):
         name = img["image"]
@@ -922,7 +917,7 @@ def _image_section(pkg, findings, original_dir, annotated_dir, tmpdir):
 def _method_section(pkg):
     ai = pkg.get("ai_assessment", {})
     cfg = ai.get("config", {})
-    fl = _section("9. Methodology, Traceability and Limitations")
+    fl = _section("8. Methodology, Traceability and Limitations")
     rows = [[P(h, "hdr") for h in ("Component", "Identifier / setting")],
             [P("Damage detection model"), P(esc(ai.get("damage_model_version", "-")))],
             [P("Vehicle-parts model"), P(esc(ai.get("parts_model_version", "-")))],
@@ -953,7 +948,7 @@ def _method_section(pkg):
 
 def _signoff_section(pkg):
     w = pkg.get("workshop", {})
-    fl = [CondPageBreak(95 * mm)] + _section("10. Declaration and Sign-off")
+    fl = [CondPageBreak(95 * mm)] + _section("9. Declaration and Sign-off")
     fl.append(P("Technician decisions shown in Section 3 are recorded in the application and are not a handwritten "
                 "signature. Complete the workshop technician and authorised signatory fields before final submission "
                 "where required. The insurer/surveyor receipt fields are for use after the package is submitted. "
@@ -1005,7 +1000,6 @@ def build_claim_pdf(pkg, out_path, original_dir=None, annotated_dir=None, suppor
     story += _party_section(pkg)
     story += _findings_section(pkg, findings)
     story += _verification_section(pkg, findings)
-    story += _consistency_section(pkg, findings)
     story += _estimate_section(pkg, findings)
     story += _documents_section(pkg)
     story += _evidence_register(pkg, original_dir, annotated_dir)

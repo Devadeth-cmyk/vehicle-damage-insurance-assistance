@@ -1,9 +1,10 @@
 import axios from 'axios';
+import { getAuthToken } from '../api';
 
 const API_BASE_URL = 'http://127.0.0.1:8000/api/v1';
 
 const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
   return {
     headers: {
       Authorization: `Bearer ${token}`
@@ -51,7 +52,7 @@ export const serviceCenterApi = {
     files.forEach(f => formData.append('files', f));
     formData.append('category', category);
 
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     const res = await axios.post(`${API_BASE_URL}/service-center/claims/${claimId}/evidence`, formData, {
       headers: {
         Authorization: `Bearer ${token}`,

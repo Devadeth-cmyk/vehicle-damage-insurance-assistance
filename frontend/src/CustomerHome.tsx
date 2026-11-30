@@ -78,6 +78,7 @@ const Robot: React.FC = () => (
 
 export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, onToggleTheme }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState('#top');
   const [accountOpen, setAccountOpen] = useState(false);
   const [bubbleOpen, setBubbleOpen] = useState(true);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -102,8 +103,8 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, o
           <span className="ch-tag">Smarter assessment. Smoother repairs.</span>
 
           <nav className={`ch-nav${menuOpen ? ' open' : ''}`} aria-label="Main">
-            {NAV.map((item, i) => (
-              <a key={item.href} href={item.href} className={i === 0 ? 'active' : ''} onClick={() => setMenuOpen(false)}>{item.label}</a>
+            {NAV.map((item) => (
+              <a key={item.href} href={item.href} className={activeHref === item.href ? 'active' : ''} onClick={() => { setActiveHref(item.href); setMenuOpen(false); }}>{item.label}</a>
             ))}
           </nav>
 

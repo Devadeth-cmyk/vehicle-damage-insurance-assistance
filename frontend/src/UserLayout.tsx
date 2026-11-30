@@ -36,6 +36,8 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  const [chatSessionId] = useState(() => crypto.randomUUID());
   interface ChatMessage {
     sender: 'user' | 'bot';
     text: string;
@@ -45,8 +47,7 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       sender: 'bot',
-      text: 'Hello! I am AutoInsight Assistant. Ask me questions regarding policy coverage, deductibles, required documents, or claim status.',
-      sources: ['Motor Policy Manual — Pg 4']
+      text: `Hi${user.first_name ? ` ${user.first_name}` : ''}! I can help with your insurance policy, accident claims, required documents, and claim procedures. What would you like to know?`
     }
   ]);
 
@@ -67,27 +68,43 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
 
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() || isChatLoading) return;
 
-    const userMsg = chatInput;
+    const userMsg = chatInput.trim();
     setChatMessages((prev) => [...prev, { sender: 'user', text: userMsg }]);
     setChatInput('');
 
+    const normalized = userMsg.toLowerCase().replace(/[!.?]+$/g, '');
+    const isGreeting = /^(hi|hello|hey|good morning|good afternoon|good evening|how are you)$/.test(normalized);
+    const isThanks = /^(thanks|thank you|thanks a lot|thx)$/.test(normalized);
+    if (isGreeting || isThanks) {
+      setChatMessages((prev) => [...prev, {
+        sender: 'bot',
+        text: isThanks
+          ? "You're welcome! If you have another question about your policy or an accident claim, I'm here to help."
+          : `Hello${user.first_name ? ` ${user.first_name}` : ''}! I can help explain policy coverage, deductibles, accident claim steps, and the documents you may need. Ask me anything.`
+      }]);
+      return;
+    }
+
+    setIsChatLoading(true);
     try {
-      const res = await api.post('/chatbot/chat', { message: userMsg });
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: res.data.response || res.data.answer || 'Thank you for reaching out. Based on your motor insurance policy details...',
-          sources: res.data.sources || ['Comprehensive Coverage Policy § 12.B']
-        }
-      ]);
-    } catch (err) {
-      setChatMessages((prev) => [
-        ...prev,
-        { sender: 'bot', text: 'AutoInsight Assistant is analyzing policy guidelines. Collision and comprehensive coverages are active.' }
-      ]);
+      const res = await api.post('/chatbot/chat', {
+        message: userMsg,
+        session_id: chatSessionId
+      }, { timeout: 180000 });
+      setChatMessages((prev) => [...prev, {
+        sender: 'bot',
+        text: res.data.response || res.data.answer || "I couldn't find a clear answer in the available policy information. Could you try asking in another way?",
+        sources: res.data.sources || []
+      }]);
+    } catch (err: any) {
+      setChatMessages((prev) => [...prev, {
+        sender: 'bot',
+        text: err.response?.data?.detail || "Sorry, I couldn't connect to the insurance knowledge service just now. Please try again in a moment, or open Insurance Assistant for more detail."
+      }]);
+    } finally {
+      setIsChatLoading(false);
     }
   };
 
@@ -337,7 +354,7 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
               <MessageSquare size={20} />
               <div>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 700 }}>AutoInsight Assistant</h4>
-                <span style={{ fontSize: '0.7rem', opacity: 0.9 }}>RAG Policy Engine</span>
+                <span style={{ fontSize: '0.7rem', opacity: 0.9 }}>Insurance and accident claim support</span>
               </div>
             </div>
             <button onClick={() => setIsChatbotOpen(false)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>
@@ -363,13 +380,36 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
                 }}
               >
                 <p>{msg.text}</p>
-                {msg.sources && (
+                {msg.sources && msg.sources.length > 0 && (
                   <div style={{ marginTop: '0.4rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.3rem', fontSize: '0.7rem', color: '#64748b' }}>
                     <strong>Sources:</strong> {msg.sources.join(', ')}
                   </div>
                 )}
               </div>
             ))}
+            {isChatLoading && (
+              <div role="status" aria-live="polite" style={{ alignSelf: 'flex-start', maxWidth: '85%', padding: '0.75rem 1rem', borderRadius: '12px', background: '#ffffff', color: '#475569', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
+                I'm checking the policy and claim guidance for you...
+              </div>
+            )}
+            {chatMessages.length === 1 && !isChatLoading && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.25rem' }}>
+                {[
+                  'What does my policy cover?',
+                  'What documents do I need for a claim?',
+                  'What should I do after an accident?'
+                ].map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => setChatInput(prompt)}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '999px', background: '#fff', color: '#0369a1', padding: '0.4rem 0.65rem', fontSize: '0.72rem', cursor: 'pointer' }}
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* INPUT FORM */}
@@ -379,6 +419,8 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
               placeholder="Ask about policy or claim..."
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
+              disabled={isChatLoading}
+              aria-label="Ask the insurance assistant"
               style={{
                 flex: 1,
                 padding: '0.65rem 0.85rem',
@@ -388,7 +430,7 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
                 outline: 'none'
               }}
             />
-            <button type="submit" className="btn-primary" style={{ padding: '0.65rem 1rem' }}>
+            <button type="submit" className="btn-primary" disabled={isChatLoading || !chatInput.trim()} aria-label="Send message" style={{ padding: '0.65rem 1rem' }}>
               <Send size={16} />
             </button>
           </form>

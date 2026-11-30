@@ -962,13 +962,7 @@ def create_annotated_evidence(
 
     height, width = image.shape[:2]
 
-    for finding in image_result.get(
-        "detections",
-        [],
-    ):
-
-        if is_rejected(finding):
-            continue
+    for finding in image_result.get("detections", []):
 
         bbox = finding.get(
             "bbox"
@@ -1002,74 +996,35 @@ def create_annotated_evidence(
             min(height - 1, y2),
         )
 
-        severity = finding.get(
-            "severity",
-            "Unknown",
-        )
-
-        # OpenCV BGR.
-        severity_colors = {
-            "Minor": (50, 160, 40),
-            "Moderate": (0, 140, 255),
-            "Severe": (40, 40, 210),
-        }
-
-        color = severity_colors.get(
-            severity,
-            (150, 150, 150),
-        )
-
-        needs_review = (
-            finding.get(
-                "requires_review",
-                False,
-            )
-            and not is_verified(
-                finding
-            )
-        )
-
-        if needs_review:
-
-            # Dashed-style approximation.
-            cv2.rectangle(
-                image,
-                (x1, y1),
-                (x2, y2),
-                color,
-                2,
-            )
-
+        rejected = is_rejected(finding)
+        if rejected:
+            color = (25, 25, 235)  # vivid red: technician rejected
+        elif is_verified(finding):
+            color = (25, 175, 25)  # green: technician verified
+        elif finding.get("requires_review"):
+            color = (0, 165, 255)  # amber: needs review
         else:
+            color = (235, 155, 0)  # cyan-blue: AI finding, awaiting review
 
-            cv2.rectangle(
-                image,
-                (x1, y1),
-                (x2, y2),
-                color,
-                3,
-            )
+        # Add a faint fill as well as a thick outline so the marked region
+        # remains visible over both light and dark parts of the photograph.
+        overlay = image.copy()
+        cv2.rectangle(overlay, (x1, y1), (x2, y2), color, -1)
+        cv2.addWeighted(overlay, 0.13, image, 0.87, 0, image)
+        cv2.rectangle(image, (x1, y1), (x2, y2), color, 4, cv2.LINE_AA)
 
-        label = (
-            f"{finding.get('ref', '')} "
-            f"{finding.get('part', 'unknown')} | "
-            f"{finding.get('damage_type', '')} | "
-            f"{severity}"
-        )
-
-        cv2.putText(
-            image,
-            label,
-            (
-                x1,
-                max(20, y1 - 8),
-            ),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
-            color,
-            2,
-            cv2.LINE_AA,
-        )
+        # Keep the on-image label short; the adjacent PDF table contains the
+        # full part, damage, severity and technician decision.
+        label = str(finding.get("ref") or "AI")
+        (label_w, label_h), baseline = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.58, 2)
+        label_x = min(x1, max(0, width - label_w - 10))
+        label_top = y1 - label_h - baseline - 8
+        if label_top < 0:
+            label_top = min(height - label_h - baseline - 8, y1 + 5)
+        cv2.rectangle(image, (label_x, label_top),
+                      (label_x + label_w + 10, label_top + label_h + baseline + 8), color, -1)
+        cv2.putText(image, label, (label_x + 5, label_top + label_h + 3),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 2, cv2.LINE_AA)
 
     safe_mkdir(
         output_path.parent

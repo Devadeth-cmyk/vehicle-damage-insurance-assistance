@@ -8,8 +8,21 @@ export const api = axios.create({
   baseURL: API_BASE_URL,
 });
 
+export const getAuthToken = () => localStorage.getItem('token') || sessionStorage.getItem('token');
+
+export const saveAuthToken = (token: string, rememberMe: boolean) => {
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+  (rememberMe ? localStorage : sessionStorage).setItem('token', token);
+};
+
+export const clearAuthToken = () => {
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+};
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

@@ -104,6 +104,8 @@ body {
 :root[data-theme='dark'] .auth-chooser-heading h1,
 :root[data-theme='dark'] .auth-portal-text strong { color: var(--text-primary); }
 :root[data-theme='dark'] .auth-field { color: var(--text-secondary); }
+:root[data-theme='dark'] .auth-remember { color: var(--text-secondary); }
+:root[data-theme='dark'] .auth-reset-help { color: #c4d7ed; background: #142338; border-color: #2b4564; }
 :root[data-theme='dark'] .auth-input-wrap,
 :root[data-theme='dark'] .auth-portal-switch { background: var(--bg-primary); border-color: var(--border-color); }
 :root[data-theme='dark'] .auth-input-wrap input { color: var(--text-primary); }
@@ -114,6 +116,15 @@ body {
 :root[data-theme='dark'] .service-center-topbar,
 :root[data-theme='dark'] .admin-topbar { background: var(--bg-secondary) !important; color: var(--text-primary); border-color: var(--border-color) !important; }
 :root[data-theme='dark'] .admin-shell { background: var(--bg-primary) !important; color: var(--text-primary) !important; }
+:root[data-theme='dark'] .admin-staff-access { background: var(--bg-card) !important; border-color: var(--border-color) !important; border-top-color: #38bdf8 !important; }
+:root[data-theme='dark'] .admin-invite-steps li { background: var(--bg-primary); border-color: var(--border-color); }
+:root[data-theme='dark'] .admin-invite-steps strong { color: var(--text-primary); }
+:root[data-theme='dark'] .admin-staff-access-heading h2 { color: var(--text-primary); }
+:root[data-theme='dark'] .admin-staff-access-icon { color: #7dd3fc; background: #16314a; }
+:root[data-theme='dark'] .admin-invite-steps small,
+:root[data-theme='dark'] .admin-staff-access-copy,
+:root[data-theme='dark'] .admin-staff-access-heading p,
+:root[data-theme='dark'] .admin-invite-note { color: var(--text-secondary); }
 :root[data-theme='dark'] [style*='background: #f8fafc'],
 :root[data-theme='dark'] [style*='background: #f5f8fc'],
 :root[data-theme='dark'] [style*='background: rgb(248, 250, 252)'] { background: var(--bg-primary) !important; }
@@ -249,6 +260,37 @@ body {
 .btn-secondary:disabled,
 .btn-primary:disabled { opacity: 0.72; cursor: not-allowed; }
 
+.admin-overview-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+  align-items: start;
+  gap: 16px;
+}
+.admin-staff-access {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  border-top: 3px solid #0284c7 !important;
+}
+.admin-staff-access-heading { display: flex; align-items: center; gap: 12px; }
+.admin-staff-access-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px; color: #0369a1; background: #e0f2fe; }
+.admin-staff-access-heading h2 { margin: 0; color: #0f172a; font-size: 17px; }
+.admin-staff-access-heading p { margin: 4px 0 0; color: #64748b; font-size: 12px; }
+.admin-staff-access-copy { margin: 0; color: #475569; font-size: 13px; line-height: 1.55; }
+.admin-invite-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.admin-invite-steps li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+.admin-invite-steps li > span { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; color: #075985; background: #e0f2fe; font-size: 11px; font-weight: 700; }
+.admin-invite-steps li div { display: grid; gap: 4px; min-width: 0; }
+.admin-invite-steps strong { color: #1e293b; font-size: 12px; }
+.admin-invite-steps small { color: #64748b; font-size: 11px; line-height: 1.4; }
+.admin-invite-note { margin: -2px 0 0; color: #64748b; font-size: 11px; line-height: 1.45; }
+.admin-invite-action { justify-content: center; min-height: 40px; padding: 8px 12px; border-radius: 8px; background: #0369a1; box-shadow: none; }
+.admin-invite-action:hover { background: #075985; box-shadow: none; transform: none; }
+@media (max-width: 1020px) {
+  .admin-overview-panels { grid-template-columns: minmax(0, 1fr); }
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -358,6 +400,20 @@ body {
 .auth-portal-switch button:last-child.selected { color: #0f766e; }
 
 .auth-form { display: grid; gap: 17px; }
+.auth-back-home { position: absolute; top: 17px; left: 30px; display: inline-flex; align-items: center; gap: 9px; min-height: 32px; padding: 2px 9px 2px 4px; border: 0; border-radius: 7px; color: #52647a; background: transparent; font: inherit; font-size: 12px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+.auth-back-home:hover { color: #1d4ed8; background: #eff6ff; }
+.auth-back-home:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.auth-back-home-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 27px; border: 1px solid #dbeafe; border-radius: 50%; color: #2563eb; background: #f3f8ff; }
+:root[data-theme='dark'] .auth-back-home { color: #b7c6d8; }
+:root[data-theme='dark'] .auth-back-home:hover { color: #dbeafe; background: #1b2b40; }
+:root[data-theme='dark'] .auth-back-home-icon { color: #9bc5ff; border-color: #344c6a; background: #1a2b40; }
+@media (max-width: 540px) { .auth-back-home { left: 15px; } }
+.auth-login-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -5px; font-size: 0.77rem; }
+.auth-remember { display: inline-flex; align-items: center; gap: 7px; color: #52647a; font-weight: 550; cursor: pointer; }
+.auth-remember input { width: 15px; height: 15px; margin: 0; accent-color: #0284c7; cursor: pointer; }
+.auth-forgot-link { padding: 2px 0; border: 0; color: #0369a1; background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
+.auth-forgot-link:hover { text-decoration: underline; }
+.auth-reset-help { margin: -7px 0 0; padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 8px; color: #365675; background: #f2f8ff; font-size: 0.76rem; line-height: 1.5; }
 .auth-field { display: grid; gap: 7px; color: #334155; font-size: 0.8rem; font-weight: 700; }
 .auth-field small { float: right; color: #94a3b8; font-size: 0.72rem; font-weight: 500; }
 .auth-input-wrap {

@@ -170,12 +170,30 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, currentRoute, on
             {stat('Manufacturers covered', makeCounts.length, 'Unique vehicle makes mapped', Activity, '#7c3aed')}
           </section>
 
-          <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.6fr) minmax(260px,0.9fr)', gap: 18 }}>
+          <section className="admin-overview-panels">
             <div style={panel}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><div><h2 style={{ margin: 0, fontSize: 18 }}>Service-center network</h2><p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>Current status by registered location</p></div><button className="btn-secondary" onClick={() => onNavigate('/service-centers')}>View all <ArrowRight size={15} /></button></div>
               {loading ? <p style={{ color: '#64748b', padding: '18px 0 0' }}>Loading network…</p> : centers.length === 0 ? <div style={{ marginTop: 18, padding: 20, borderRadius: 12, background: '#f8fafc', color: '#64748b' }}>No service centers yet. Add the first center to begin routing claims.</div> : <div style={{ marginTop: 12 }}>{centers.slice(0, 5).map(center => <div key={center.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '13px 0', borderTop: '1px solid #edf2f7' }}><div><strong style={{ fontSize: 14 }}>{center.name}</strong><div style={{ marginTop: 4, color: '#64748b', fontSize: 12 }}>{[center.city, center.state].filter(Boolean).join(', ') || 'Location not specified'} · {center.supported_makes.join(', ')}</div></div><StatusBadge active={center.is_active} /></div>)}</div>}
             </div>
-            <div style={{ ...panel, background: 'linear-gradient(145deg,#0b4f7b,#0f766e)', color: '#fff', border: 0 }}><span style={{ display: 'grid', placeItems: 'center', width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.15)' }}><UsersRound size={21} /></span><h2 style={{ margin: '18px 0 8px', fontSize: 19 }}>Staff access</h2><p style={{ margin: 0, color: '#dbeafe', fontSize: 13, lineHeight: 1.6 }}>Issue a one-time invitation for each center. Staff who register with it are linked to that organization automatically.</p><button onClick={() => onNavigate('/service-centers')} style={{ marginTop: 18, border: '1px solid rgba(255,255,255,0.45)', borderRadius: 9, background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '9px 12px', display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontWeight: 700 }}>Manage invitations <ArrowRight size={15} /></button></div>
+            <aside className="admin-staff-access" style={panel} aria-labelledby="admin-staff-access-title">
+              <div className="admin-staff-access-heading">
+                <span className="admin-staff-access-icon"><UsersRound size={19} /></span>
+                <div>
+                  <h2 id="admin-staff-access-title">Staff access</h2>
+                  <p>{loading ? 'Checking center status' : centers.length ? `${activeCount} of ${centers.length} centers active` : 'No centers registered yet'}</p>
+                </div>
+              </div>
+              <p className="admin-staff-access-copy">Give each service center an invitation code so staff accounts are linked to the right organization.</p>
+              <ol className="admin-invite-steps">
+                <li><span>1</span><div><strong>Choose a center</strong><small>Open the service-center directory.</small></div></li>
+                <li><span>2</span><div><strong>Create an invite code</strong><small>Generate a code for an active center.</small></div></li>
+                <li><span>3</span><div><strong>Share with staff</strong><small>Staff enter the code when registering.</small></div></li>
+              </ol>
+              <p className="admin-invite-note">Creating a replacement code invalidates the previous code.</p>
+              <button className="btn-primary admin-invite-action" onClick={() => onNavigate('/service-centers')}>
+                Manage invitations <ArrowRight size={15} />
+              </button>
+            </aside>
           </section>
 
           <section style={panel}>

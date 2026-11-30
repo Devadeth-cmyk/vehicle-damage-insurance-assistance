@@ -525,9 +525,19 @@
 .home-chat-card p { margin-top: 6px; color: #5b718a; font-size: 11px; line-height: 1.55; }
 .home-chat-cta { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin-top: 14px; padding: 0 11px; border: 0; border-radius: 5px; color: #fff; background: #1768e8; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 
-.auth-back-home { position: absolute; top: 18px; left: 19px; display: inline-flex; align-items: center; gap: 6px; border: 0; color: #58708b; background: transparent; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
-.auth-back-home:hover { color: #1768e8; }
+.auth-back-home { position: absolute; top: 17px; left: 30px; display: inline-flex; align-items: center; gap: 10px; min-height: 32px; padding: 2px 9px 2px 4px; border: 0; border-radius: 7px; color: #52647a; background: transparent; font: inherit; font-size: 12px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
+.auth-back-home:hover { color: #1d4ed8; background: #eff6ff; }
+.auth-back-home:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.auth-back-home-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 27px; border: 1px solid #dbeafe; border-radius: 50%; color: #2563eb; background: #f3f8ff; }
 .auth-card { position: relative; }
+
+:root[data-theme='dark'] .auth-back-home { color: #b7c6d8; }
+:root[data-theme='dark'] .auth-back-home:hover { color: #dbeafe; background: #1b2b40; }
+:root[data-theme='dark'] .auth-back-home-icon { color: #9bc5ff; border-color: #344c6a; background: #1a2b40; }
+
+@media (max-width: 540px) {
+  .auth-back-home { left: 15px; }
+}
 
 :root[data-theme='dark'] .customer-home { --home-ink: #e4edf8; --home-body: #b3c1d3; --home-muted: #94a5bb; --home-line: rgba(180, 200, 225, 0.18); --home-paper: #0c1523; background: var(--home-paper); }
 :root[data-theme='dark'] .home-header,

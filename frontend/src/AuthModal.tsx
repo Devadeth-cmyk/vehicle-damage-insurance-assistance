@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, type User } from './api';
+import { api, saveAuthToken, type User } from './api';
 import { ArrowLeft, ArrowRight, Building2, CarFront, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
 
 type Portal = 'customer' | 'service_center' | 'admin';
@@ -40,6 +40,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
   const [serviceCenterCode, setServiceCenterCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showResetHelp, setShowResetHelp] = useState(false);
   const registrationDisabled = portal === 'admin';
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
           setIsRegister(false);
           return;
         }
-        localStorage.setItem('token', token);
+        saveAuthToken(token, true);
         const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` } });
         onLoginSuccess(profile.data, token);
       } else {
@@ -93,7 +95,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
           portal: portal === 'admin' ? 'admin' : portal,
         });
         const token = response.data.access_token;
-        localStorage.setItem('token', token);
+        saveAuthToken(token, rememberMe);
         const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` } });
         onLoginSuccess(profile.data, token);
       }
@@ -114,7 +116,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
   return (
     <main className="auth-shell">
       <section className={`auth-card ${portal}`}>
-        {onBack && <button className="auth-back-home" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>}
+        {onBack && (
+          <a
+            className="auth-back-home"
+            href="/"
+            onClick={(event) => {
+              event.preventDefault();
+              onBack();
+            }}
+          >
+            <span className="auth-back-home-icon"><ArrowLeft size={14} aria-hidden="true" /></span>
+            <span>Back to home</span>
+          </a>
+        )}
         <div className="auth-card-heading">
           <span className={`auth-large-icon ${portal}`}><PortalIcon size={27} /></span>
           <span className="auth-eyebrow">{copy.eyebrow}</span>
@@ -165,6 +179,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
             <span>Password</span>
             <span className="auth-input-wrap"><LockKeyhole size={17} /><input required type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /></span>
           </label>
+          {!isRegister && (
+            <div className="auth-login-options">
+              <label className="auth-remember">
+                <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+                <span>Remember me</span>
+              </label>
+              <button className="auth-forgot-link" type="button" onClick={() => setShowResetHelp((visible) => !visible)}>Forgot password?</button>
+            </div>
+          )}
+          {showResetHelp && !isRegister && (
+            <p className="auth-reset-help" role="status">Self-service password reset isn’t configured yet. Please contact your account administrator for help.</p>
+          )}
           <button type="submit" className="auth-submit" disabled={loading}>
             {loading ? 'Please wait...' : isRegister && !registrationDisabled ? (portal === 'customer' ? 'Create customer account' : 'Create service center account') : 'Sign in securely'}
             {!loading && <ArrowRight size={17} />}

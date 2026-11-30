@@ -702,6 +702,18 @@ def generate_digital_claim_package(
 
     customer_obj = claim.user
     vehicle_obj = claim.vehicle
+    profile_address = ", ".join(
+        str(value).strip()
+        for value in (
+            getattr(customer_obj, "address_line", None),
+            getattr(customer_obj, "city", None),
+            getattr(customer_obj, "state", None),
+            getattr(customer_obj, "pincode", None),
+            getattr(customer_obj, "country", None),
+        )
+        if value and str(value).strip()
+    )
+    claim_address = str(getattr(claim, "customer_address", None) or "").strip()
 
     claim_info: dict[str, Any] = {
 
@@ -755,16 +767,8 @@ def generate_digital_claim_package(
             or ""
         ),
 
-        "customer_address": ", ".join(
-            str(value).strip()
-            for value in (
-                getattr(customer_obj, "address_line", None),
-                getattr(customer_obj, "city", None),
-                getattr(customer_obj, "state", None),
-                getattr(customer_obj, "pincode", None),
-                getattr(customer_obj, "country", None),
-            )
-            if value
+        "customer_address": (
+            claim_address or profile_address
         ),
 
         # ----------------------------------------------------
