@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight, Camera, ClipboardCheck, FileText, Menu, ShieldCheck,
-  Wrench, CheckCircle2, ScanLine, ClipboardList, X, Gauge,
+  Wrench, ScanLine, ClipboardList, X, Gauge,
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
