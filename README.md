@@ -4,11 +4,13 @@ AutoInsight is a vehicle insurance claim management platform with customer, serv
 
 The project is intended for local development, demonstration, and evaluation. AI assessment results and indicative repair estimates are decision support; they do not determine policy coverage, claim approval, or settlement.
 
+> **Demo notice.** The hosted deployment is a public demo. Do not upload real personal documents, identity details, or photos that show number plates or people. Demo data may be deleted at any time. See [Security and privacy](#security-and-privacy).
+
 ## Contents
 
 - [Features](#features)
 - [Architecture](#architecture)
-- [Live deployment](#live-deployment)
+- [Demo deployment](#demo-deployment)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
@@ -18,7 +20,7 @@ The project is intended for local development, demonstration, and evaluation. AI
 - [Evaluation](#evaluation)
 - [Project layout](#project-layout)
 - [Troubleshooting](#troubleshooting)
-- [Security and limitations](#security-and-limitations)
+- [Security and privacy](#security-and-privacy)
 - [Contributing](#contributing)
 - [License and acknowledgements](#license-and-acknowledgements)
 
@@ -48,23 +50,25 @@ flowchart LR
   PDFs[Authorized policy PDFs] --> Ingest[Extract, clean, chunk, embed]
   Ingest --> Index[(ChromaDB)]
   RAG --> Index
-
 ```
 
-## Live deployment
+## Demo deployment
 
-The FastAPI backend is deployed on Render:
+The customer, service center, and administrator portals are deployed on Vercel. The FastAPI backend is hosted on Render:
 
-- API health: <https://vehicle-damage-insurance-assistance.onrender.com/health>
-- API documentation: <https://vehicle-damage-insurance-assistance.onrender.com/docs>
+- [Customer portal](https://vehicle-damage-insurance-assistance.vercel.app/) (Vercel)
+- [Service center portal](https://vehicle-damage-insurance-assistance-ashy.vercel.app/service-center) (Vercel)
+- [Administrator portal](https://vehicle-damage-insurance-assistance-eight.vercel.app/admin/login) (Vercel)
+- [API health check](https://vehicle-damage-insurance-assistance.onrender.com/health) (Render)
 
-The customer, service-center, and administrator portals are deployed separately on Vercel:
+Notes for evaluators:
 
-- [Customer portal](https://vehicle-damage-insurance-assistance.vercel.app/)
-- [Service-center portal](https://vehicle-damage-insurance-assistance-ashy.vercel.app/service-center/login)
-- [Administrator portal](https://vehicle-damage-insurance-assistance-eight.vercel.app/admin/login)
-
-If Groq is unavailable or no API key is configured, the assistant can return retrieved policy excerpts without a generated summary. A local policy corpus and vector index are required for policy retrieval.
+- The API runs on a free hosting tier. After a period of inactivity the first request can be slow while the service wakes up.
+- Storage on the demo is temporary. Accounts, claims, and uploads may be reset without notice.
+- Interactive API documentation (`/docs`, `/redoc`, `/openapi.json`) is disabled outside development mode. Run the project locally to browse it.
+- Service center and administrator access requires the appropriate account credentials and role permissions.
+- Do not upload real personal documents, identity details, or photos that show number plates or people to the public demo.
+- If Groq is unavailable or no API key is configured, the assistant returns retrieved policy excerpts without a generated summary. A local policy corpus and vector index are required for policy retrieval.
 
 ## Requirements
 
@@ -76,9 +80,11 @@ If Groq is unavailable or no API key is configured, the assistant can return ret
 
 ## Quick start
 
+Commands are shown for Windows PowerShell, with macOS and Linux equivalents where they differ.
+
 ### 1. Get the source
 
-```powershell
+```bash
 git clone https://github.com/Devadeth-cmyk/vehicle-damage-insurance-assistance.git
 cd vehicle-damage-insurance-assistance
 ```
@@ -88,6 +94,7 @@ cd vehicle-damage-insurance-assistance
 Create one virtual environment at the repository root, then install both the backend and RAG requirements into it. The RAG requirements are separate because they add the LangChain integrations used by the current chat pipeline.
 
 ```powershell
+# Windows PowerShell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -95,25 +102,54 @@ python -m pip install -r backend\requirements.txt
 python -m pip install -r backend\rag_pipeline\requirements_langchain.txt
 ```
 
-If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate the environment again.
+```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/rag_pipeline/requirements_langchain.txt
+```
+
+If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate the environment again. This changes the policy for that terminal only.
 
 ### 3. Set up the frontend
 
 In a second terminal from the repository root:
 
-```powershell
+```bash
 cd frontend
 npm ci
 ```
 
 ### 4. Configure local data and secrets
 
-Create `backend/.env` for backend settings and secrets. At minimum, replace the development `SECRET_KEY` with a long random value before using accounts. Add `GROQ_API_KEY` if you want generated answers. Do not commit `.env` files.
+Copy the template and edit it. Never commit the resulting `.env` file.
+
+```powershell
+Copy-Item backend\.env.example backend\.env      # Windows PowerShell
+```
+
+```bash
+cp backend/.env.example backend/.env             # macOS / Linux
+```
+
+Then set a long random `SECRET_KEY` in `backend/.env`. Generate one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+Add `GROQ_API_KEY` if you want generated answers. The template sets `DEBUG=true` for local development only.
 
 The policy assistant requires authorized policy PDFs under the repository-root `data/` directory and a built vector index. Local policy documents, model weights, databases, uploads, and generated indexes are not included in Git. If you are starting from a clean clone, create the local data and artifact directories before building the knowledge base:
 
 ```powershell
-New-Item -ItemType Directory -Force data, backend\rag_pipeline\processed | Out-Null
+New-Item -ItemType Directory -Force data, backend\rag_pipeline\processed | Out-Null   # Windows PowerShell
+```
+
+```bash
+mkdir -p data backend/rag_pipeline/processed                                          # macOS / Linux
 ```
 
 Place the policy PDFs you are authorized to use in `data/`; then follow [Policy knowledge base](#policy-knowledge-base).
@@ -122,23 +158,17 @@ Place the policy PDFs you are authorized to use in `data/`; then follow [Policy 
 
 Keep one terminal open for each server. Start the backend from the `backend` directory while the root `.venv` is active:
 
-```powershell
+```bash
 cd backend
 python main.py
 ```
 
 Start each portal from `frontend` in separate terminals:
 
-```powershell
-npm run dev
-```
-
-```powershell
-npm run dev:service-center
-```
-
-```powershell
-npm run dev:admin
+```bash
+npm run dev                    # customer portal
+npm run dev:service-center     # service center portal
+npm run dev:admin              # administrator portal
 ```
 
 | Portal or service | URL |
@@ -147,22 +177,22 @@ npm run dev:admin
 | Service center | <http://localhost:5174> |
 | Platform administrator | <http://localhost:5175/admin/login> |
 | Backend health | <http://127.0.0.1:8000/health> |
-| API documentation | <http://127.0.0.1:8000/docs> |
-| ReDoc | <http://127.0.0.1:8000/redoc> |
+| API documentation (`DEBUG=true` only) | <http://127.0.0.1:8000/docs> |
+| ReDoc (`DEBUG=true` only) | <http://127.0.0.1:8000/redoc> |
 
 The backend creates missing SQLAlchemy tables at startup. Existing local databases may also receive additive compatibility changes. This behavior is for development; use a reviewed migration process for deployments.
 
 ## Configuration
 
-The backend loads `backend/.env` when launched from the `backend` directory. The RAG configuration also checks the repository-root `.env`, `backend/.env`, and `backend/rag_pipeline/scripts/.env`. Existing environment variables take precedence over values loaded from `.env`.
+The backend loads `backend/.env` when launched from the `backend` directory. A template with every variable is provided in [`backend/.env.example`](backend/.env.example). The RAG configuration also checks the repository-root `.env`, `backend/.env`, and `backend/rag_pipeline/scripts/.env`. Existing environment variables take precedence over values loaded from `.env`.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `APP_NAME` | `Vehicle Damage Insurance AI` | API application name |
 | `APP_VERSION` | `1.0.0` | API version |
-| `DEBUG` | `true` | Development setting; not a production security control |
+| `DEBUG` | `false` | Development mode. When `true`, interactive API docs are served and error detail is more verbose. Never enable on an internet-facing deployment |
 | `DATABASE_URL` | `sqlite:///./vehicle_insurance.db` | SQLAlchemy database URL; relative SQLite paths are resolved from the backend working directory |
-| `SECRET_KEY` | `CHANGE_THIS_SECRET_KEY` | JWT signing key; replace before local use with accounts and before any deployment |
+| `SECRET_KEY` | none (required) | JWT signing key. The API refuses to start with the placeholder value `CHANGE_THIS_SECRET_KEY` unless `DEBUG=true`. Use a long random value and keep it out of Git |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Access token lifetime |
 | `UPLOAD_DIR` | `../uploads` | Evidence upload location relative to the backend working directory |
 | `GENERATED_DIR` | `../generated` | Generated artifact location |
@@ -175,7 +205,7 @@ The backend loads `backend/.env` when launched from the `backend` directory. The
 | `IMG_SIZE` | unset | Optional inference image size |
 | `VEHICLE_SEGMENT_DEFAULT` | `economy` | Default indicative repair pricing segment: `economy`, `mid-range`, or `luxury` |
 | `MAX_UPLOAD_SIZE_MB` | `20` | Maximum configured upload size |
-| `CORS_ORIGINS` | Local development origins on ports 3000, 5173, 5174, and 5175 | Comma-separated browser origins allowed by the API |
+| `CORS_ORIGINS` | Local development origins on ports 3000, 5173, 5174, and 5175 | Comma-separated browser origins allowed by the API. In deployment, list only your exact portal origins and never use `*` |
 | `GROQ_API_KEY` | unset | Optional key for generated RAG answers; retrieval can return excerpts without it |
 | `GROQ_MODEL` | `llama-3.3-70b-versatile` | Primary Groq model |
 | `GROQ_FALLBACK_MODEL` | `llama-3.1-8b-instant` | Fallback Groq model |
@@ -199,7 +229,7 @@ The main website calls the RAG pipeline in the FastAPI backend; the separate RAG
 
 From the `backend` directory, with the root `.venv` active, run the scripts in order:
 
-```powershell
+```bash
 python -m rag_pipeline.scripts.extract_text
 python -m rag_pipeline.scripts.clean_text
 python -m rag_pipeline.scripts.chunk_text
@@ -212,27 +242,38 @@ The vector build replaces the existing `insurance_policies` Chroma collection. K
 
 To run the optional standalone RAG API from `backend/`:
 
-```powershell
+```bash
 python -m uvicorn rag_pipeline.scripts.app:app --reload --host 127.0.0.1 --port 8100
 ```
 
-Its documentation is available at <http://127.0.0.1:8100/docs>. The standalone service provides health, company list, search, and chat endpoints.
+Its documentation is available at <http://127.0.0.1:8100/docs> when run locally. The standalone service provides health, company list, search, and chat endpoints. It is for local use only; do not expose it publicly.
 
 ## Administrator setup
 
-From the `backend` directory with the root `.venv` active, set administrator credentials in the current PowerShell session and run the bootstrap script:
+From the `backend` directory with the root `.venv` active, provide administrator credentials for the current terminal session only, then run the bootstrap script. Reading the password interactively keeps it out of your shell history.
 
 ```powershell
+# Windows PowerShell
 $env:ADMIN_EMAIL = "admin@example.com"
-$env:ADMIN_PASSWORD = "use-a-unique-password-at-least-12-characters"
+$secure = Read-Host "Admin password (12+ characters)" -AsSecureString
+$env:ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 python -m scripts.bootstrap_admin
+Remove-Item Env:ADMIN_PASSWORD
+```
+
+```bash
+# macOS / Linux
+export ADMIN_EMAIL="admin@example.com"
+read -rs -p "Admin password (12+ characters): " ADMIN_PASSWORD && export ADMIN_PASSWORD && echo
+python -m scripts.bootstrap_admin
+unset ADMIN_PASSWORD
 ```
 
 Sign in at <http://localhost:5175/admin/login>. Register a service center and generate an invitation code for staff. The current center workflow infers supported vehicle makes from the center name; use a supported make in that name. Supported makes include Maruti Suzuki, Hyundai, Tata Motors, Mahindra, Toyota, and Kia.
 
 ## API overview
 
-The API prefix is `/api/v1`; use the OpenAPI page at `/docs` for current request and response schemas. Most endpoints require a bearer token and are restricted by account role, claim ownership, or service center assignment.
+The API prefix is `/api/v1`; use the OpenAPI page at `/docs` (local, `DEBUG=true`) for current request and response schemas. Most endpoints require a bearer token and are restricted by account role, claim ownership, or service center assignment.
 
 | Area | Example endpoints | Purpose |
 | --- | --- | --- |
@@ -245,13 +286,25 @@ The API prefix is `/api/v1`; use the OpenAPI page at `/docs` for current request
 | Service center | `/service-center/dashboard`, `/service-center/claims`, `/service-center/claims/{claim_id}` | Review and manage assigned claims |
 | Center administration | `/service-centers` and `/service-centers/{center_id}/invite-code` | Manage centers and staff invitations |
 
-For example, the authenticated chat endpoint is `POST http://127.0.0.1:8000/api/v1/chatbot/chat`. Send a JSON body with `message`, and optionally `session_id` and `company` to constrain retrieval to a specific insurer.
+Example: sign in, then call the authenticated chat endpoint. The login response format is described in the OpenAPI page; the token field is shown here as `access_token`.
+
+```bash
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"your-password"}' | python -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+curl -s -X POST http://127.0.0.1:8000/api/v1/chatbot/chat \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"message":"What documents do I need to file a claim?"}'
+```
+
+Send a JSON body with `message`, and optionally `session_id` and `company` to constrain retrieval to a specific insurer.
 
 ## Evaluation
 
 Backend tests, frontend lint, and frontend build commands are:
 
-```powershell
+```bash
 # From backend/ with the root .venv active
 python -m pytest
 
@@ -262,7 +315,7 @@ npm run build
 
 After building the policy index, run the retrieval benchmark from `backend/`:
 
-```powershell
+```bash
 python -m rag_pipeline.scripts.evaluate_retrieval
 python -m rag_pipeline.scripts.evaluate_retrieval --per-company
 ```
@@ -297,6 +350,7 @@ See [MODEL_EVALUATION.md](MODEL_EVALUATION.md) and [evaluation/](evaluation/) fo
 │   ├── rag_pipeline/scripts/        # Policy ingestion, retrieval, chat, and evaluation
 │   ├── scripts/                     # Administrative utilities
 │   ├── tests/                       # Backend tests
+│   ├── .env.example                 # Configuration template (copy to .env)
 │   └── requirements.txt             # Core backend dependencies
 ├── data/                            # Local policy PDFs; not committed
 ├── evaluation/                      # Evaluation metrics and visualizations
@@ -307,6 +361,7 @@ See [MODEL_EVALUATION.md](MODEL_EVALUATION.md) and [evaluation/](evaluation/) fo
 ├── uploads/                         # Local uploaded evidence; not committed
 ├── upgrades/                        # Development and production readiness notes
 ├── MODEL_EVALUATION.md              # Vision evaluation evidence and limitations
+├── SECURITY.md                      # How to report a vulnerability
 └── README.md
 ```
 
@@ -317,6 +372,14 @@ Local model weights live under `backend/models/`. Generated RAG artifacts live u
 ### Frontend cannot reach the backend
 
 Confirm that the API is running at <http://127.0.0.1:8000/health>. The frontend defaults to `http://127.0.0.1:8000/api/v1`; set `VITE_API_BASE_URL` if the API uses another address. Check `CORS_ORIGINS` if browser developer tools report a CORS error.
+
+### The API refuses to start because of `SECRET_KEY`
+
+The API will not start with the placeholder `SECRET_KEY` unless `DEBUG=true`. Set a long random value in `backend/.env` (see [Quick start](#4-configure-local-data-and-secrets)).
+
+### `/docs` returns 404
+
+Interactive API documentation is served only when `DEBUG=true`. Set it in your local `backend/.env`, restart the backend, and do not enable it on a deployed server.
 
 ### RAG imports fail or the chatbot says the knowledge base is unavailable
 
@@ -332,7 +395,7 @@ The first use may need internet access to download `all-MiniLM-L6-v2`. If the ma
 
 ### AI assessment reports missing model weights
 
-Place compatible weights at the configured `DAMAGE_MODEL_PATH` and `PARTS_MODEL_PATH`; severity weights are optional and heuristic severity logic is available when absent. Model weights are not distributed in this repository.
+Place compatible weights at the configured `DAMAGE_MODEL_PATH` and `PARTS_MODEL_PATH`; severity weights are optional and heuristic severity logic is available when absent. Model weights are not distributed in this repository, so you must supply your own YOLO weights to run the AI assessment.
 
 ### A local portal port is already in use
 
@@ -342,13 +405,36 @@ Vite uses strict ports `5173`, `5174`, and `5175`. Stop the process using the re
 
 These are local inputs or generated artifacts and are not committed. Restore authorized policy PDFs and model weights from their approved source. The database, vector index, and generated artifacts can be initialized locally. Do not add private documents, credentials, user data, or large model files to a public repository.
 
-## Security and limitations
+## Security and privacy
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md). Please do not open a public issue for security problems.
+
+### Data handling
+
+- Claim evidence can contain personal data, including number plates, faces, addresses, and policy details. Treat uploads as sensitive.
+- When `GROQ_API_KEY` is set, chat messages and the retrieved policy passages are sent to the Groq API to generate an answer. Do not type personal details into the assistant. Without a key, nothing is sent to a third-party language model.
+- The public demo is not suitable for real customer data. Before handling real data, define retention and deletion rules, access auditing, backups, and monitoring, and check the data protection law that applies to you.
+
+### Before exposing the API to the internet
+
+Required:
+
+- [ ] Set a unique, random `SECRET_KEY` and keep `DEBUG=false`. The API refuses to start with the placeholder key outside debug mode, and does not serve `/docs`, `/redoc`, or `/openapi.json` unless `DEBUG=true`.
+- [ ] Serve everything over HTTPS and set `CORS_ORIGINS` to your exact portal origins.
+- [ ] Use a managed production database with backups and a reviewed migration process instead of local SQLite and automatic table changes.
+- [ ] Store uploads on durable, access-controlled storage and validate file type, size, and file names on upload.
+- [ ] Add rate limiting or lockout for login, registration, uploads, and the chat endpoint. This is not included in the project.
+- [ ] Confirm that public registration cannot create service center or administrator accounts, and that staff accounts require an invitation code.
+- [ ] Add security headers (content security policy, `X-Content-Type-Options`, frame protection) on the frontend hosts.
+- [ ] Turn on dependency and secret scanning (for example Dependabot and a secret scanner), and run `pip-audit` and `npm audit` regularly.
+- [ ] Keep the standalone RAG API (port 8100) private.
+
+### Known limitations
 
 - The application documents local development, not production deployment. No Docker Compose setup or supported cloud deployment manifest is provided.
-- Replace the default JWT secret and disable development debug settings before any deployment. Use managed secrets, HTTPS, reviewed CORS origins, and a production database and migration process.
-- Review evidence storage, access controls, retention, audit logging, backups, monitoring, and tenant isolation before handling real customer data.
-- Policy assistant answers are informational summaries based on the local corpus. Verify cited policy wording; the assistant does not determine coverage or claim settlement.
+- Policy assistant answers are informational summaries based on the local corpus and may be wrong or incomplete. Verify cited policy wording; the assistant does not determine coverage or claim settlement. Policy documents and user messages are treated as untrusted input, but prompt-injection defences have not been audited.
 - Indicative repair ranges are not workshop quotations, insurer offers, or settlement values. Qualified technicians, surveyors, and insurers make those determinations.
+- Hiding a portal link is not access control. The service center and administrator portals rely on authentication and role checks in the API.
 
 ## Contributing
 
@@ -356,8 +442,14 @@ Contributions are welcome. Create a focused branch from `main`, keep changes sco
 
 ## License and acknowledgements
 
-This project is licensed under the [MIT License](LICENSE).
+The project's own code is licensed under the [MIT License](LICENSE).
 
-Maintainer: Devadeth B · [LinkedIn](https://www.linkedin.com/in/devadethb) · <mailto:devadethb2004@gmail.com>
+Third-party components keep their own licences, and some have terms that affect how you can distribute or host this project:
 
-Third-party libraries are listed in `backend/requirements.txt`, `backend/rag_pipeline/requirements_langchain.txt`, and `frontend/package.json`. Add appropriate attribution for datasets, pretrained weights, and policy documents before redistributing those materials or outputs.
+- **Ultralytics YOLO** is released under AGPL-3.0, with a separate commercial licence available. Review its terms before offering a modified version of this project as a network service or distributing it.
+- **Llama models** accessed through Groq are subject to the Meta Llama community licence, which includes attribution requirements.
+- **`all-MiniLM-L6-v2`** and the other Python and JavaScript dependencies have their own licences; see their packages.
+
+Check the current terms of each component before redistributing this project or hosting it commercially. Add appropriate attribution for datasets, pretrained weights, and policy documents before redistributing those materials or outputs. Third-party libraries are listed in `backend/requirements.txt`, `backend/rag_pipeline/requirements_langchain.txt`, and `frontend/package.json`.
+
+Maintainer: Devadeth B ([@Devadeth-cmyk](https://github.com/Devadeth-cmyk)). Questions and bug reports: open a GitHub issue.
