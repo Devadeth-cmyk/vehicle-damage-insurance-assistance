@@ -18,6 +18,7 @@ import { ServiceCenterPortal } from './ServiceCenterPortal';
 import { AdminPortal } from './AdminPortal';
 import { ThemeToggle } from './ThemeToggle';
 import { CustomerHome } from './CustomerHome';
+import { ServiceCenterHome } from './ServiceCenterHome';
 
 type PortalMode = 'customer' | 'service_center' | 'admin';
 type AuthMode = 'login' | 'register';
@@ -42,11 +43,17 @@ const roleToPortal = (role?: string): PortalMode => {
 };
 
 const initialAuthMode = (): AuthMode | null => {
-  if (appPortal !== 'customer') return 'login';
-  const path = window.location.pathname.replace(/\/$/, '');
-  if (path.endsWith('/register')) return 'register';
+  const path = window.location.pathname.replace(/\/$/, '') || '/';
+
+  if (path.endsWith('/register')) return appPortal === 'customer' ? 'register' : 'login';
   if (path.endsWith('/login')) return 'login';
-  return null;
+
+  // Customer and service-center portals both have public welcome pages.
+  if (appPortal === 'customer' && (path === '/' || path === '/customer')) return null;
+  if (appPortal === 'service_center' && (path === '/' || path === '/service-center')) return null;
+
+  // The admin portal continues to open directly on its login screen.
+  return 'login';
 };
 
 export const App: React.FC = () => {
@@ -124,8 +131,9 @@ export const App: React.FC = () => {
       const pathname = window.location.pathname;
       if (loading) return;
       if (!user) {
+        const path = pathname.replace(/\/$/, '') || '/';
+
         if (appPortal === 'customer') {
-          const path = pathname.replace(/\/$/, '') || '/';
           if (path === '/' || path === '/customer') {
             setAuthMode(null);
             return;
@@ -139,6 +147,18 @@ export const App: React.FC = () => {
             return;
           }
         }
+
+        if (appPortal === 'service_center') {
+          if (path === '/' || path === '/service-center') {
+            setAuthMode(null);
+            return;
+          }
+          if (path === `${portalBasePath}/login`) {
+            setAuthMode('login');
+            return;
+          }
+        }
+
         const loginPath = `${portalBasePath}/login`;
         if (pathname !== loginPath) window.history.replaceState({}, '', loginPath);
         setAuthMode('login');
@@ -209,7 +229,8 @@ export const App: React.FC = () => {
 
   const closeCustomerAuth = () => {
     setAuthMode(null);
-    window.history.pushState({}, '', '/');
+    const landingPath = appPortal === 'customer' ? '/' : portalBasePath;
+    window.history.pushState({}, '', landingPath);
   };
 
   if (loading) {
@@ -227,7 +248,10 @@ export const App: React.FC = () => {
     if (appPortal === 'customer' && authMode === null) {
       return <CustomerHome onOpenAuth={openAuth} theme={theme} onToggleTheme={toggleTheme} />;
     }
-    return <><ThemeToggle theme={theme} onToggle={toggleTheme} floating /><AuthModal portal={appPortal} initialMode={authMode ?? 'login'} onLoginSuccess={handleLoginSuccess} onBack={appPortal === 'customer' ? closeCustomerAuth : undefined} /></>;
+    if (appPortal === 'service_center' && authMode === null) {
+      return <ServiceCenterHome onOpenLogin={() => openAuth('login')} theme={theme} onToggleTheme={toggleTheme} />;
+    }
+    return <><ThemeToggle theme={theme} onToggle={toggleTheme} floating /><AuthModal portal={appPortal} initialMode={authMode ?? 'login'} onLoginSuccess={handleLoginSuccess} onBack={appPortal !== 'admin' ? closeCustomerAuth : undefined} /></>;
   }
 
   if (portalMode === 'admin') {
