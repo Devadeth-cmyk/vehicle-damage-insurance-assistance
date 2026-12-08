@@ -41,6 +41,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
   const [serviceCenterCode, setServiceCenterCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('Please wait...');
   const [rememberMe, setRememberMe] = useState(false);
   const [showResetHelp, setShowResetHelp] = useState(false);
   const registrationDisabled = portal === 'admin';
@@ -68,6 +69,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
     event.preventDefault();
     setError('');
     setLoading(true);
+    setLoadingMessage(isRegister ? 'Creating your account...' : 'Signing you in...');
+    // Public API instances can take several seconds to wake after inactivity.
+    // Keep the customer informed while Axios waits, and fail with a clear
+    // message instead of leaving the submit button spinning indefinitely.
+    const slowConnectionTimer = window.setTimeout(() => {
+      setLoadingMessage('Connecting to the account service...');
+    }, 5000);
+    const wakingServiceTimer = window.setTimeout(() => {
+      setLoadingMessage('The service is starting up. This can take a little longer...');
+    }, 15000);
 
     try {
       if (isRegister && !registrationDisabled) {
@@ -79,7 +90,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
           portal,
           ...(portal === 'service_center' ? { service_center_id: Number(serviceCenterId) } : {}),
           ...(portal === 'service_center' ? { service_center_code: serviceCenterCode.trim() } : {}),
-        });
+        }, { timeout: 90000 });
         const token = response.data?.access_token;
         if (!token) {
           setError('Your account was created, but sign-in could not be completed. Please sign in.');
@@ -87,28 +98,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
           return;
         }
         saveAuthToken(token, true);
-        const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` } });
+        const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` }, timeout: 90000 });
         onLoginSuccess(profile.data, token);
       } else {
         const response = await api.post('/auth/login', {
           email: email.trim(),
           password,
           portal: portal === 'admin' ? 'admin' : portal,
-        });
+        }, { timeout: 90000 });
         const token = response.data.access_token;
         saveAuthToken(token, rememberMe);
-        const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` } });
+        const profile = await api.get('/users/me', { headers: { Authorization: `Bearer ${token}` }, timeout: 90000 });
         onLoginSuccess(profile.data, token);
       }
     } catch (requestError: any) {
       const detail = requestError.response?.data?.detail;
-      setError(detail
+      setError(requestError.code === 'ECONNABORTED'
+        ? 'The account service did not respond within 90 seconds. It may be waking up; please try again. If you were registering, try signing in first in case the account was created.'
+        : detail
         ? formatErrorMsg(detail)
         : isRegister
-          ? 'Account creation failed. Check your connection and try again.'
-          : 'We could not sign you in. Check your details and make sure you selected the correct portal.');
+          ? requestError.response
+            ? 'Account creation failed. Please check the details and try again.'
+            : 'Could not reach the account service. Check your connection and try again.'
+          : requestError.response
+            ? 'We could not sign you in. Check your details and make sure you selected the correct portal.'
+            : 'Could not reach the account service. Check your connection and try again.');
     } finally {
+      window.clearTimeout(slowConnectionTimer);
+      window.clearTimeout(wakingServiceTimer);
       setLoading(false);
+      setLoadingMessage('Please wait...');
     }
   };
 
@@ -193,7 +213,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
             <p className="auth-reset-help" role="status">Self-service password reset isn’t configured yet. Please contact your account administrator for help.</p>
           )}
           <button type="submit" className="auth-submit" disabled={loading}>
-            {loading ? 'Please wait...' : isRegister && !registrationDisabled ? (portal === 'customer' ? 'Create customer account' : 'Create service center account') : 'Sign in securely'}
+            {loading ? loadingMessage : isRegister && !registrationDisabled ? (portal === 'customer' ? 'Create customer account' : 'Create service center account') : 'Sign in securely'}
             {!loading && <ArrowRight size={17} />}
           </button>
         </form>
