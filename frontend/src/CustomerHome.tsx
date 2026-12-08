@@ -80,7 +80,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, o
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
   const [accountOpen, setAccountOpen] = useState(false);
-  const [bubbleOpen, setBubbleOpen] = useState(true);
+  const [bubbleOpen, setBubbleOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -99,8 +99,8 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, o
     <div className="ch" id="top">
       <header className="ch-header">
         <div className="ch-header-in">
-          <a href="#top" className="ch-logo" aria-label="AutoInsight home"><Logo size={36} /></a>
-          <span className="ch-tag">Smarter assessment. Smoother repairs.</span>
+          <a href="#top" className="ch-logo" aria-label="AutoInsight home"><Logo width={190} backplate={theme === 'dark'} /></a>
+          <span className="ch-tag">Smarter assessment. Smoother repairs</span>
 
           <nav className={`ch-nav${menuOpen ? ' open' : ''}`} aria-label="Main">
             {NAV.map((item) => (
@@ -219,7 +219,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, o
       </main>
 
       <footer className="ch-footer">
-        <Logo size={28} />
+        <Logo width={170} backplate={theme === 'dark'} />
         <span>© 2026 AutoInsight. Smarter assessment, smoother repairs.</span>
       </footer>
 
@@ -235,7 +235,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({ onOpenAuth, theme, o
             </div>
           </div>
         )}
-        <button type="button" className="ch-fab" aria-label="Open the assistant" onClick={() => setBubbleOpen((v) => !v)}>
+        <button type="button" className="ch-fab" aria-label={bubbleOpen ? 'Close assistant prompt' : 'Open assistant prompt'} aria-expanded={bubbleOpen} onClick={() => setBubbleOpen((v) => !v)}>
           <MessageSquare size={24} />
         </button>
       </div>

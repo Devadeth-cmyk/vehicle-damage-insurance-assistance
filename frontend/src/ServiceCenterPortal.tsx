@@ -34,6 +34,7 @@ import {
 import { serviceCenterApi } from './services/serviceCenterService';
 import { getEvidenceDisplay } from './api';
 import { getClaimProgress } from './claimProgress';
+import { Logo } from './Logo';
 
 interface ServiceCenterPortalProps {
   user?: any;
@@ -627,16 +628,11 @@ export const ServiceCenterPortal: React.FC<ServiceCenterPortalProps> = ({ user, 
           padding: '1.5rem 1rem'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2rem', padding: '0 0.5rem' }}>
-          <div style={{ padding: '0.5rem', background: '#0284c7', borderRadius: '10px', display: 'flex' }}>
-            <Wrench size={22} color="white" />
-          </div>
-          <div>
-            <h1 style={{ fontSize: '1.1rem', fontWeight: 800, lineHeight: 1.1 }}>Service Center</h1>
-            <span style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 700, letterSpacing: '0.05em' }}>
-              TECHNICIAN PORTAL
-            </span>
-          </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8, marginBottom: '2rem', padding: '0 0.25rem' }}>
+          <Logo width={202} backplate />
+          <span style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 700, letterSpacing: '0.05em' }}>
+            TECHNICIAN PORTAL
+          </span>
         </div>
 
         <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>

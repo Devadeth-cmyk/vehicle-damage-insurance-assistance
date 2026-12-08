@@ -65,7 +65,7 @@ export const ServiceCenterHome: React.FC<ServiceCenterHomeProps> = ({
       <header className="ch-header">
         <div className="ch-header-in">
           <a href="#service-top" className="ch-logo" aria-label="AutoInsight Service Center home">
-            <Logo size={36} />
+            <Logo width={190} backplate={theme === 'dark'} />
           </a>
           <span className="ch-tag">Service Center Workspace</span>
 
@@ -210,7 +210,7 @@ export const ServiceCenterHome: React.FC<ServiceCenterHomeProps> = ({
       </main>
 
       <footer className="ch-footer">
-        <Logo size={28} />
+        <Logo width={170} backplate={theme === 'dark'} />
         <span>© 2026 AutoInsight. Smarter assessment, smoother repairs.</span>
       </footer>
     </div>

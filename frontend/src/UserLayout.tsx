@@ -7,7 +7,6 @@ import {
   MessageSquare,
   User,
   LogOut,
-  Shield,
   Menu,
   X,
   X as CloseIcon,
@@ -15,6 +14,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { api, type User as UserType } from './api';
+import { Logo } from './Logo';
 
 interface UserLayoutProps {
   user: UserType;
@@ -133,33 +133,18 @@ export const UserLayout: React.FC<UserLayoutProps> = ({
           onClick={() => handleNavClick('/dashboard')}
           style={{
             display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: '0.5rem',
             padding: '0.5rem',
             marginBottom: '2rem',
             cursor: 'pointer'
           }}
         >
-          <div
-            style={{
-              padding: '0.5rem',
-              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-              color: 'white',
-              borderRadius: '12px',
-              display: 'flex',
-              boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)'
-            }}
-          >
-            <Shield size={24} />
-          </div>
-          <div>
-            <h1 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-              AutoInsight
-            </h1>
-            <span style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 700, letterSpacing: '0.05em' }}>
-              INSURANCE SUITE
-            </span>
-          </div>
+          <Logo width={200} />
+          <span style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 700, letterSpacing: '0.05em' }}>
+            INSURANCE SUITE
+          </span>
         </div>
 
         {/* NAVIGATION ITEMS */}

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowRight, Building2, Check, CircleCheck, CircleX, Copy, LayoutDashboard,
-  LogOut, MapPin, Plus, RefreshCw, Search, ShieldCheck, UsersRound, X
+  LogOut, MapPin, Plus, RefreshCw, Search, UsersRound, X
 } from 'lucide-react';
 import { serviceCenterApi } from './services/serviceCenterService';
+import { Logo } from './Logo';
 
 type AdminPortalProps = {
   user: { full_name?: string; email?: string };
@@ -142,7 +143,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ user, currentRoute, on
 
   return <div className="admin-shell" style={{ minHeight: '100vh', background: '#f5f8fc', color: '#0f172a' }}>
     <aside style={{ position: 'fixed', inset: '0 auto 0 0', width: 250, padding: 18, background: '#101a2e', color: '#fff', display: 'flex', flexDirection: 'column', zIndex: 20, boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', gap: 11, alignItems: 'center', padding: '10px 6px 28px' }}><span style={{ display: 'grid', placeItems: 'center', background: '#0284c7', width: 42, height: 42, borderRadius: 12 }}><ShieldCheck /></span><div><strong style={{ fontSize: 17 }}>AutoInsight</strong><div style={{ fontSize: 11, color: '#94a3b8', letterSpacing: 1 }}>PLATFORM ADMIN</div></div></div>
+      <div style={{ display: 'grid', justifyItems: 'start', gap: 8, padding: '10px 0 28px' }}><Logo width={202} backplate /><div style={{ fontSize: 11, color: '#94a3b8', letterSpacing: 1 }}>PLATFORM ADMIN</div></div>
       <div style={{ color: '#64748b', fontSize: 10, fontWeight: 700, letterSpacing: 1.3, padding: '0 14px 8px' }}>WORKSPACE</div>
       <nav style={{ display: 'grid', gap: 6 }}>{navItem('/dashboard', 'Overview', LayoutDashboard)}{navItem('/service-centers', 'Service Centers', Building2)}</nav>
       <div style={{ marginTop: 'auto', borderTop: '1px solid #334155', paddingTop: 12 }}><button onClick={onLogout} style={{ ...navButtonStyle, color: '#fca5a5' }}><LogOut size={18} />Sign out</button></div>

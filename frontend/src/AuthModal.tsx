@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, saveAuthToken, type User } from './api';
 import { ArrowLeft, ArrowRight, Building2, CarFront, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
+import { Logo } from './Logo';
 
 type Portal = 'customer' | 'service_center' | 'admin';
 
@@ -132,7 +133,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ portal, initialMode = 'log
         <div className="auth-card-heading">
           <span className={`auth-large-icon ${portal}`}><PortalIcon size={27} /></span>
           <span className="auth-eyebrow">{copy.eyebrow}</span>
-          <h1>AutoInsight</h1>
+          <h1><Logo width={165} backplate /></h1>
           <p>{isRegister
             ? portal === 'customer'
               ? 'Create your customer policyholder account.'
