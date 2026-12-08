@@ -147,3 +147,34 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
   .ch-section { padding: 56px 16px; } .ch-bubble { width: 250px; }
   .ch-hand { display: none; }
 }
+
+/* Give wide desktop displays more room without changing laptop and mobile layouts. */
+@media (min-width: 1440px) {
+  .ch-header-in,
+  .ch-hero-in,
+  .ch-trust,
+  .ch-section,
+  .ch-footer { max-width: 1480px; }
+  .ch-alt { max-width: none; }
+  .ch-alt > * { max-width: 1432px; }
+  .ch-hero { padding-top: clamp(56px, 4vw, 82px); padding-bottom: clamp(40px, 3vw, 64px); }
+  .ch-hero-in { gap: clamp(48px, 4vw, 72px); }
+  .ch h1 { font-size: clamp(3.9rem, 4vw, 4.8rem); }
+  .ch h2 { font-size: clamp(2.2rem, 2.3vw, 2.8rem); }
+  .ch-lede { font-size: clamp(1.12rem, 1.25vw, 1.35rem); }
+}
+
+@media (min-width: 1800px) {
+  .ch-header-in,
+  .ch-hero-in,
+  .ch-trust,
+  .ch-section,
+  .ch-footer { max-width: 1680px; }
+  .ch-alt { max-width: none; }
+  .ch-alt > * { max-width: 1632px; }
+  .ch h1 { font-size: clamp(4.8rem, 4vw, 5.5rem); }
+  .ch h2 { font-size: clamp(2.7rem, 2.25vw, 3rem); }
+  .ch h3 { font-size: 1.15rem; }
+  .ch-lede { font-size: clamp(1.3rem, 1.2vw, 1.5rem); }
+  .ch-sub { font-size: 1.15rem; }
+}
