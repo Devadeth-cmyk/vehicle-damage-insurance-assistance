@@ -51,7 +51,10 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = (
         "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,"
-        "http://127.0.0.1:5175,http://127.0.0.1:3000"
+        "http://127.0.0.1:5175,http://127.0.0.1:3000,"
+        "https://vehicle-damage-insurance-assistance.vercel.app,"
+        "https://vehicle-damage-insurance-assistance-ashy.vercel.app,"
+        "https://vehicle-damage-insurance-assistance-eight.vercel.app"
     )
 
     model_config = SettingsConfigDict(
@@ -63,11 +66,19 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        return [
+        configured_origins = [
             origin.strip()
             for origin in self.CORS_ORIGINS.split(",")
             if origin.strip()
         ]
+        # Keep the known production portals allowed even when Render has a
+        # custom CORS_ORIGINS value set in its environment.
+        deployed_portal_origins = [
+            "https://vehicle-damage-insurance-assistance.vercel.app",
+            "https://vehicle-damage-insurance-assistance-ashy.vercel.app",
+            "https://vehicle-damage-insurance-assistance-eight.vercel.app",
+        ]
+        return list(dict.fromkeys([*configured_origins, *deployed_portal_origins]))
 
 
 @lru_cache
