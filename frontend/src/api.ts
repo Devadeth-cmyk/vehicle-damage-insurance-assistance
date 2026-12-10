@@ -34,6 +34,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = String(error?.config?.url || '');
+    const isAuthAttempt = /\/auth\/(login|register|token)\b/.test(requestUrl);
+    if (error?.response?.status === 401 && !isAuthAttempt && getAuthToken()) {
+      clearAuthToken();
+      window.dispatchEvent(new Event('auth:expired'));
+    }
+    return Promise.reject(error);
+  },
+);
+
 export interface Vehicle {
   id: number;
   registration_number: string;

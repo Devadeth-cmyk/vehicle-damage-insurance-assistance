@@ -81,6 +81,19 @@ export const App: React.FC = () => {
     checkAuth();
   }, []);
 
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      clearAuthToken();
+      setUser(null);
+      setVehicles([]);
+      setClaims([]);
+      setAuthMode('login');
+      window.history.pushState({}, '', `${portalBasePath}/login`);
+    };
+    window.addEventListener('auth:expired', handleAuthExpired);
+    return () => window.removeEventListener('auth:expired', handleAuthExpired);
+  }, []);
+
   const checkAuth = async () => {
     const token = getAuthToken();
     if (token) {
