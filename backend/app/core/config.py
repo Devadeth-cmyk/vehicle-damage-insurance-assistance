@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     DAMAGE_MODEL_PATH: str = "./models/damage/best.pt"
     PARTS_MODEL_PATH: str = "./models/parts/parts.pt"
     SEVERITY_MODEL_PATH: Optional[str] = "./models/severity/best.pt"
+    PRELOAD_AI_MODELS: bool = False
 
     # ------------------------------------------------------------------
     # Inference thresholds - identical to the validated pipeline

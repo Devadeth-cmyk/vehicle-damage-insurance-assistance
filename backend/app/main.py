@@ -71,11 +71,15 @@ ensure_columns("service_centers", {"join_code_hash": "VARCHAR(64)"})
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Load YOLO weights once at startup (never per request) and log clearly
-    # if something is missing.
-    status = preload_models()
-    if not (status["damage_model_loaded"] and status["parts_model_loaded"]):
-        logger.error("AI models NOT fully loaded: %s", status)
+    # Load YOLO weights at startup only when PRELOAD_AI_MODELS is enabled.
+    # Otherwise models load lazily on the first assessment request so cold
+    # starts (e.g. Render free tier) do not block auth/API routes or OOM.
+    if settings.PRELOAD_AI_MODELS:
+        status = preload_models()
+        if not (status["damage_model_loaded"] and status["parts_model_loaded"]):
+            logger.error("AI models NOT fully loaded: %s", status)
+    else:
+        logger.info("AI model preloading disabled; models will load lazily on first inference.")
     yield
 
 
